@@ -26,7 +26,22 @@ npx http-server .
 
 ## Photos
 
-Dish photos are in `img/`, named after the dish (`Kıymalı Bamya` → `kiymali-bamya.jpg`, ~240px wide). A dish shows a photo only when it's listed in `img/credits.json` with its source, author and license. Photos come from [Wikimedia Commons](https://commons.wikimedia.org); searching with the Turkish and English name together works best (`okra stew bamya`).
+Dish photos come from [Wikimedia Commons](https://commons.wikimedia.org); searching with the Turkish and English name together works best (`okra stew bamya`).
+
+To add or replace a dish's photo:
+
+1. Name it after the dish: lowercase, `ç ğ ı ö ş ü` → `c g i o s u`, spaces → `-`, ending in `.jpg`.
+   `Kıymalı Bamya` → `kiymali-bamya.jpg`
+2. Resize it to about 240px wide and put it in `img/`.
+3. Add it to `img/credits.json`. Without this it won't show.
+   ```json
+   "kiymali-bamya.jpg": {
+       "source": "https://commons.wikimedia.org/wiki/File:...",
+       "author": "Name",
+       "license": "CC BY-SA 4.0"
+   },
+   ```
+4. Reload the page with Ctrl+F5.
 
 ## Screenshot
 
