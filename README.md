@@ -1,6 +1,14 @@
 # Ulutek Menu
 
-The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste) as a whole-month view.
+The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste), easier to read: a whole month at a glance, with a photo of each dish.
+
+**[Open it →](https://nurullahakin.github.io/ulutek-menu/)**
+
+- Month view, weekdays side by side; today highlighted
+- Dish photos; click one to enlarge, or a dish name to search for it
+- Past weeks are kept, so you can look back
+- Light and dark mode; photos can be hidden
+- Works on phones
 
 ## Setup
 
