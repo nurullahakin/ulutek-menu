@@ -24,6 +24,10 @@ npx http-server .
 
 `ref/` holds a saved copy of the source page and a screenshot of it, in case the site changes.
 
+## Photos
+
+Dish photos are in `img/`, named after the dish (`Kıymalı Bamya` → `kiymali-bamya.jpg`, ~240px wide). A dish shows a photo only when it's listed in `img/credits.json` with its source, author and license. Photos come from [Wikimedia Commons](https://commons.wikimedia.org); searching with the Turkish and English name together works best (`okra stew bamya`).
+
 ## Screenshot
 
 ![Screenshot](screenshot.png)
