@@ -155,7 +155,8 @@
             h1 { min-width: 0; flex: 1; }
             .tools { position: static; }
             .scrolled header { box-shadow: var(--bar-shadow); }
-            .grid, .week { display: flex; flex-direction: column; gap: 10px; }
+            .grid, .week { display: flex; flex-direction: column; gap: 16px; }
+            :root:not(.nophotos) :is(.grid, .week) { gap: 32px; }
             .day { grid-template-rows: none; }
             .dows, .day.other, .day.nodata { display: none; }
             .dname { display: inline; }
