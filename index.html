@@ -184,6 +184,12 @@
             .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
             .week { display: contents; }
         }
+        /* Phones in landscape: little height, so a thinner header */
+        @media (max-width: 1024px) and (orientation: landscape) {
+            header { margin-top: -16px; padding-block: 6px; }
+            header button { width: 34px; height: 34px; }
+            h1 { font-size: 20px; }
+        }
     </style>
 </head>
 <body>
