@@ -4,32 +4,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ulutek Yemek Menüsü</title>
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("ulutek-menu.theme") || "";
+    </script>
     <style>
         :root {
             color-scheme: light dark;
-            --bg: hsl(210 10% 90% / 1);
-            --card: #fff;
-            --text: #1d2939;
-            --muted: #6b7685;
-            --line: #e4e8ee;
-            --accent: #0e6f82;
-            --accent-soft: #e3f1f4;
-            --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 4px rgba(16, 24, 40, 0.03);
-            --bar-shadow: 0 1px 0 rgba(16, 24, 40, 0.1), 0 4px 8px -2px rgba(16, 24, 40, 0.1);
+            --bg: light-dark(hsl(210 10% 90% / 1), hsl(214 18% 9% / 1));
+            --card: light-dark(#fff, #252c35);
+            --text: light-dark(#1d2939, #e3e8ee);
+            --muted: light-dark(#6b7685, #929dab);
+            --line: light-dark(#e4e8ee, #343d48);
+            --accent: light-dark(#0e6f82, #3fb0c6);
+            --accent-soft: light-dark(#e3f1f4, #23404a);
+            --shadow: 0 1px 2px light-dark(rgba(16, 24, 40, 0.04), rgba(0, 0, 0, 0.16)), 0 1px 4px light-dark(rgba(16, 24, 40, 0.03), rgba(0, 0, 0, 0.12));
+            --bar-shadow: 0 1px 0 light-dark(rgba(16, 24, 40, 0.1), rgba(0, 0, 0, 0.5)), 0 4px 8px -2px light-dark(rgba(16, 24, 40, 0.1), rgba(0, 0, 0, 0.4));
         }
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: hsl(214 18% 9% / 1);
-                --card: #252c35;
-                --text: #e3e8ee;
-                --muted: #929dab;
-                --line: #343d48;
-                --accent: #3fb0c6;
-                --accent-soft: #23404a;
-                --shadow: 0 1px 2px rgba(0, 0, 0, 0.16), 0 1px 4px rgba(0, 0, 0, 0.12);
-                --bar-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 4px 8px -2px rgba(0, 0, 0, 0.4);
-            }
-        }
+        :root[data-theme="light"] { color-scheme: light; }
+        :root[data-theme="dark"] { color-scheme: dark; }
         * { box-sizing: border-box; }
         body {
             margin: 0;
@@ -71,6 +63,7 @@
         }
         header button:disabled { opacity: 0.3; cursor: default; }
         header svg { width: 20px; height: 20px; }
+        #theme { position: absolute; right: 24px; }
         .grid {
             display: flex;
             flex-direction: column;
@@ -155,7 +148,9 @@
         footer a { color: inherit; }
         @media (max-width: 760px) {
             body { padding: 16px; }
-            header { margin-inline: -16px; margin-bottom: 8px; padding-inline: 16px; transition: box-shadow 0.15s; }
+            header { justify-content: flex-start; margin-inline: -16px; margin-bottom: 8px; padding-inline: 16px; transition: box-shadow 0.15s; }
+            h1 { min-width: 0; flex: 1; }
+            #theme { position: static; }
             .scrolled header { box-shadow: var(--bar-shadow); }
             .grid, .week { display: flex; flex-direction: column; gap: 10px; }
             .day { grid-template-rows: none; }
@@ -173,6 +168,9 @@
         <button id="next" type="button" aria-label="Sonraki ay">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+        <button id="theme" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+        </button>
     </header>
     <main class="grid" id="grid"></main>
     <dialog id="popup">
@@ -182,6 +180,24 @@
     <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span><span id="credits"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a></footer>
 
     <script type="module">
+        const themeButton = document.getElementById("theme");
+        const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+        const isDark = () => (document.documentElement.dataset.theme || (darkQuery.matches ? "dark" : "light")) === "dark";
+        const updateThemeButton = () => {
+            const dark = isDark();
+            themeButton.querySelector(".moon").style.display = dark ? "none" : "";
+            themeButton.querySelector(".sun").style.display = dark ? "" : "none";
+            themeButton.ariaLabel = dark ? "Açık tema" : "Koyu tema";
+        };
+        themeButton.addEventListener("click", () => {
+            const theme = isDark() ? "light" : "dark";
+            document.documentElement.dataset.theme = theme;
+            localStorage.setItem("ulutek-menu.theme", theme);
+            updateThemeButton();
+        });
+        darkQuery.addEventListener("change", updateThemeButton);
+        updateThemeButton();
+
         const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
         const DOW = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"];
 
