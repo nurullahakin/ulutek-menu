@@ -102,6 +102,8 @@
         .mains { display: grid; grid-template-columns: 1fr 1fr; }
         .mains > div:first-child { padding-right: 10px; }
         .mains > div + div { padding-left: 10px; border-left: 1px solid var(--line); }
+        .dish { color: inherit; text-decoration: none; }
+        .dish:hover { color: var(--accent); text-decoration: underline; }
         .num { float: right; margin-left: 8px; color: var(--muted); font-weight: 600; }
         .today .num { color: var(--accent); }
         .today .sec, .today .mains > div { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -178,6 +180,20 @@
         }
 
         /**
+         * Dish name linking to a Google Images search.
+         * @param {string} name
+         */
+        function dish(name) {
+            const a = document.createElement("a");
+            a.className = "dish";
+            a.href = `https://www.google.com/search?udm=2&q=${encodeURIComponent(name)}`;
+            a.target = "_blank";
+            a.rel = "noopener";
+            a.textContent = name;
+            return a;
+        }
+
+        /**
          * Splits a day's items into soup, main(s), side and dessert.
          * @param {string[]} items
          * @returns {string[][] | null}
@@ -228,8 +244,8 @@
                     if (parts) {
                         parts.forEach((part, i) => {
                             const sec = i === 1 && part.length === 2
-                                ? el("sec mains", el("", part[0]), el("", part[1]))
-                                : el("sec", part.join(", "));
+                                ? el("sec mains", el("", dish(part[0])), el("", dish(part[1])))
+                                : el("sec", dish(part[0]));
                             if (i === 0) {
                                 sec.prepend(num);
                             }
@@ -243,7 +259,12 @@
                         }
                         // Unknown structure: plain list in the first row
                         const ul = document.createElement("ul");
-                        ul.append(...(info ? info.items : ["—"]).map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+                        const plain = !info || info.off;
+                        ul.append(...(info ? info.items : ["—"]).map((t) => {
+                            const li = document.createElement("li");
+                            li.append(plain ? t : dish(t));
+                            return li;
+                        }));
                         cell.append(el("sec", num, ul), el("sec"), el("sec"), el("sec"));
                     }
                     week.append(cell);
