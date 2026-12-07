@@ -24,4 +24,6 @@ npx http-server .
 
 `ref/` holds a saved copy of the source page and a screenshot of it, in case the site changes.
 
+## Screenshot
+
 ![Screenshot](screenshot.png)
