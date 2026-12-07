@@ -244,7 +244,8 @@
 
         /** @type {{ updated?: string, days: Record<string, { items: string[], off?: boolean }> }} */
         const data = await (await fetch("menu.json", { cache: "no-cache" })).json();
-        const today = iso(new Date());
+        // ?today=2026-12-16 pretends it's that day, for testing
+        const today = new URLSearchParams(location.search).get("today") || iso(new Date());
 
         /** @type {Record<string, { source?: string, author?: string, license?: string }>} */
         let photos = {};
