@@ -226,7 +226,7 @@
         const data = await (await fetch("menu.json", { cache: "no-cache" })).json();
         const today = iso(new Date());
 
-        /** @type {Record<string, { source: string, author: string, license: string }>} */
+        /** @type {Record<string, { source?: string, author?: string, license?: string }>} */
         let photos = {};
         try {
             photos = await (await fetch("img/credits.json", { cache: "no-cache" })).json();
@@ -268,12 +268,12 @@
          * Shows a dish photo in the popup: the local thumbnail at once, a larger version from Commons when loaded.
          * @param {string} name
          * @param {string} file
-         * @param {{ source: string, author: string, license: string }} credit
+         * @param {{ source?: string, author?: string, license?: string }} credit
          */
         function showPhoto(name, file, credit) {
             popupImg.src = `img/${file}`;
             popupImg.alt = name;
-            const commonsFile = decodeURIComponent(credit.source.split("/wiki/File:")[1] || "");
+            const commonsFile = decodeURIComponent((credit.source || "").split("/wiki/File:")[1] || "");
             if (commonsFile) {
                 const large = new Image();
                 large.onload = () => {
@@ -284,10 +284,12 @@
                 large.src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsFile)}?width=800`;
             }
             popup.querySelector("b").textContent = name;
-            popup.querySelector("small").replaceChildren(
-                `Fotoğraf: ${credit.author}, ${credit.license} · `,
-                Object.assign(document.createElement("a"), { href: credit.source, target: "_blank", rel: "noopener", textContent: "Kaynak" })
-            );
+            const by = [credit.author, credit.license].filter(Boolean).join(", ");
+            const small = popup.querySelector("small");
+            small.replaceChildren(by ? `Fotoğraf: ${by}` : "");
+            if (credit.source) {
+                small.append(by ? " · " : "", Object.assign(document.createElement("a"), { href: credit.source, target: "_blank", rel: "noopener", textContent: "Kaynak" }));
+            }
             popup.showModal();
         }
 
@@ -321,7 +323,7 @@
             if (credit) {
                 const link = document.createElement("a");
                 link.className = "photo";
-                link.href = credit.source;
+                link.href = credit.source || `img/${file}`;
                 link.target = "_blank";
                 link.rel = "noopener";
                 const img = document.createElement("img");
@@ -454,10 +456,20 @@
         if (data.updated) {
             document.getElementById("updated").textContent = `Güncelleme: ${new Date(data.updated).toLocaleString("tr-TR")}`;
         }
-        const authors = [...new Set(Object.values(photos).map((c) => c.author))];
-        if (authors.length) {
+        /** @param {boolean} commons */
+        const authors = (commons) => [...new Set(Object.values(photos)
+            .filter((c) => (c.source || "").includes("commons.wikimedia.org") === commons)
+            .map((c) => c.author)
+            .filter(Boolean))].join(", ");
+        const commonsAuthors = authors(true);
+        const otherAuthors = authors(false);
+        if (commonsAuthors || otherAuthors) {
             const credits = document.getElementById("credits");
-            credits.append(" · Fotoğraflar: ", Object.assign(document.createElement("a"), { href: "https://commons.wikimedia.org", textContent: "Wikimedia Commons" }), ` (CC BY-SA), ${authors.join(", ")}`);
+            credits.append(" · Fotoğraflar: ");
+            if (commonsAuthors) {
+                credits.append(Object.assign(document.createElement("a"), { href: "https://commons.wikimedia.org", textContent: "Wikimedia Commons" }), ` (${commonsAuthors})`);
+            }
+            credits.append(commonsAuthors && otherAuthors ? ", " : "", otherAuthors);
         }
         render();
     </script>
