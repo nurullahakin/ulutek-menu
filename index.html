@@ -148,6 +148,7 @@
             font-size: 12px;
         }
         footer a { color: inherit; }
+        #credits:not(:empty) { margin-top: 4px; }
         @media (max-width: 760px) {
             body { padding: 16px; }
             header { justify-content: flex-start; margin-inline: -16px; margin-bottom: 8px; padding-inline: 16px; transition: box-shadow 0.15s; }
@@ -184,7 +185,7 @@
         <img alt="">
         <p><b></b><br><small></small></p>
     </dialog>
-    <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span><span id="credits"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a></footer>
+    <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="credits"></div></footer>
 
     <script type="module">
         const themeButton = document.getElementById("theme");
@@ -465,7 +466,7 @@
         const otherAuthors = authors(false);
         if (commonsAuthors || otherAuthors) {
             const credits = document.getElementById("credits");
-            credits.append(" · Fotoğraflar: ");
+            credits.append("Fotoğraflar: ");
             if (commonsAuthors) {
                 credits.append(Object.assign(document.createElement("a"), { href: "https://commons.wikimedia.org", textContent: "Wikimedia Commons" }), ` (${commonsAuthors})`);
             }
