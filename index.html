@@ -172,12 +172,17 @@
             h1 { min-width: 0; flex: 1; }
             .tools { position: static; }
             .scrolled header { box-shadow: var(--bar-shadow); }
-            .grid, .week { display: flex; flex-direction: column; gap: 32px; }
-            :root:not(.nophotos) :is(.grid, .week) { gap: 40px; }
+            .grid, .week { display: flex; flex-direction: column; row-gap: 32px; }
+            :root:not(.nophotos) :is(.grid, .week) { row-gap: 40px; }
             .day { grid-template-rows: none; }
             .dows, .day.other, .day.nodata { display: none; }
             .dname { display: inline; margin-left: 0.3em; }
             .day.today { scroll-margin-top: 160px; }
+        }
+        /* Phones in landscape, small tablets: two days side by side, flowing across weeks */
+        @media (min-width: 641px) and (max-width: 1024px) {
+            .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+            .week { display: contents; }
         }
     </style>
 </head>
