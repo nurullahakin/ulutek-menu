@@ -15,6 +15,7 @@
             --accent: #0e6f82;
             --accent-soft: #e3f1f4;
             --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 4px rgba(16, 24, 40, 0.03);
+            --bar-shadow: 0 1px 0 rgba(16, 24, 40, 0.1), 0 4px 8px -2px rgba(16, 24, 40, 0.1);
         }
         @media (prefers-color-scheme: dark) {
             :root {
@@ -26,6 +27,7 @@
                 --accent: #3fb0c6;
                 --accent-soft: #23404a;
                 --shadow: 0 1px 2px rgba(0, 0, 0, 0.16), 0 1px 4px rgba(0, 0, 0, 0.12);
+                --bar-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 4px 8px -2px rgba(0, 0, 0, 0.4);
             }
         }
         * { box-sizing: border-box; }
@@ -41,7 +43,12 @@
             align-items: center;
             justify-content: center;
             gap: 12px;
-            margin-bottom: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            margin: -12px -24px 0;
+            padding: 12px 24px;
+            background: var(--bg);
         }
         h1 {
             margin: 0;
@@ -76,7 +83,16 @@
             grid-template-columns: repeat(5, minmax(0, 1fr));
             column-gap: 18px;
         }
-        .dows { margin-bottom: -32px; }
+        .dows {
+            position: sticky;
+            top: 64px; /* header height */
+            z-index: 1;
+            margin-bottom: -40px;
+            padding: 8px 0 14px;
+            background: var(--bg);
+            transition: box-shadow 0.15s;
+        }
+        .scrolled .dows { box-shadow: var(--bar-shadow); }
         .dow {
             padding: 0 4px;
             color: var(--muted);
@@ -139,6 +155,8 @@
         footer a { color: inherit; }
         @media (max-width: 760px) {
             body { padding: 16px; }
+            header { margin-inline: -16px; margin-bottom: 8px; padding-inline: 16px; transition: box-shadow 0.15s; }
+            .scrolled header { box-shadow: var(--bar-shadow); }
             .grid, .week { display: flex; flex-direction: column; gap: 10px; }
             .day { grid-template-rows: none; }
             .dows, .day.other, .day.nodata { display: none; }
@@ -383,6 +401,9 @@
             }
         }
 
+        const onScroll = () => document.documentElement.classList.toggle("scrolled", scrollY > 0);
+        addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
         prev.addEventListener("click", () => go(-1));
         next.addEventListener("click", () => go(1));
         document.addEventListener("keydown", (e) => {
