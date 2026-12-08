@@ -66,7 +66,7 @@
         }
         header button:disabled { opacity: 0.3; cursor: default; }
         header svg { width: 20px; height: 20px; }
-        .tools { position: absolute; right: 24px; display: flex; gap: 8px; }
+        .tools { position: absolute; right: max(24px, (100% - 1400px) / 2); display: flex; gap: 8px; } /* lined up with the content's right edge */
         .grid {
             display: flex;
             flex-direction: column;
