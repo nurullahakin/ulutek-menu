@@ -25,25 +25,29 @@
         :root[data-theme="light"] { color-scheme: light; }
         :root[data-theme="dark"] { color-scheme: dark; }
         * { box-sizing: border-box; }
+        :root { --pad: 24px; } /* space between the content and the window's sides */
         body {
             margin: 0;
-            padding: 24px;
             background: var(--bg);
             color: var(--text);
             font: 14px/1.4 system-ui, "Segoe UI", sans-serif;
         }
         header {
-            display: flex;
+            /* Month navigation and weekday names. Full width for the background and shadow;
+               content lined up with the menu below (max 1400px). */
+            display: grid;
+            grid-template-columns: 1fr auto auto auto 1fr;
             align-items: center;
-            justify-content: center;
             gap: 12px;
             position: sticky;
             top: 0;
             z-index: 1;
-            margin: -12px -24px 0;
-            padding: 12px 24px;
+            padding: 12px max(var(--pad), (100% - 1400px) / 2) 8px;
             background: var(--bg);
+            transition: box-shadow 0.15s;
         }
+        .scrolled header { box-shadow: var(--bar-shadow); }
+        header > :first-child { grid-column: 2; }
         h1 {
             margin: 0;
             min-width: 200px;
@@ -66,29 +70,20 @@
         }
         header button:disabled { opacity: 0.3; cursor: default; }
         header svg { width: 20px; height: 20px; }
-        .tools { position: absolute; right: max(24px, (100% - 1400px) / 2); display: flex; gap: 8px; } /* lined up with the content's right edge */
+        .tools { justify-self: end; display: flex; gap: 8px; }
         .grid {
             display: flex;
             flex-direction: column;
             gap: 48px;
-            max-width: 1400px;
-            margin: 0 auto;
+            width: min(1400px, 100% - 2 * var(--pad));
+            margin: 40px auto 0; /* with the header's 8px bottom padding: same 48px as between weeks */
         }
         .dows, .week {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
             column-gap: 18px;
         }
-        .dows {
-            position: sticky;
-            top: 64px; /* header height */
-            z-index: 1;
-            margin-bottom: -30px; /* leaves 18px clear above the first week for its day numbers */
-            padding: 8px 0;
-            background: var(--bg);
-            transition: box-shadow 0.15s;
-        }
-        .scrolled .dows { box-shadow: var(--bar-shadow); }
+        .dows { grid-column: 1 / -1; padding-top: 8px; }
         .dow {
             padding: 0 4px;
             color: var(--muted);
@@ -171,8 +166,8 @@
         .off .sec { color: var(--accent); font-style: italic; }
         .nodata .sec { color: var(--muted); }
         footer {
-            margin-top: 40px;
-            margin-bottom: calc(2vh + 2rem);
+            margin: 40px 0 calc(2vh + 2rem);
+            padding: 0 var(--pad);
             text-align: center;
             color: var(--muted);
             font-size: 12px;
@@ -180,26 +175,25 @@
         footer a { color: inherit; }
         #credits:not(:empty) { margin-top: 4px; }
         @media (max-width: 1024px) {
-            body { padding: 16px; }
-            header { justify-content: flex-start; margin-inline: -16px; margin-bottom: 8px; padding-inline: 16px; transition: box-shadow 0.15s; }
+            :root { --pad: 16px; }
+            header { display: flex; padding-bottom: 12px; }
+            .grid { margin-top: 24px; }
             h1 { min-width: 0; flex: 1; }
-            .tools { position: static; }
-            .scrolled header { box-shadow: var(--bar-shadow); }
-            .grid, .week { display: flex; flex-direction: column; row-gap: 32px; }
-            :root:not(.nophotos) :is(.grid, .week) { row-gap: 40px; }
+            .grid { display: flex; flex-direction: column; row-gap: 32px; }
+            :root:not(.nophotos) .grid { row-gap: 40px; }
+            .week { display: contents; } /* days flow on; a week with only hidden days leaves no gap */
             .day { grid-template-rows: none; }
             .dows, .day.other, .day.nodata { display: none; }
             .dname { display: inline; margin-left: 0.3em; }
             .day.today { scroll-margin-top: 160px; }
         }
-        /* Phones in landscape, small tablets: two days side by side, flowing across weeks */
+        /* Phones in landscape, small tablets: two days side by side */
         @media (min-width: 641px) and (max-width: 1024px) {
             .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
-            .week { display: contents; }
         }
         /* Phones in landscape: little height, so a thinner header */
         @media (max-width: 1024px) and (orientation: landscape) {
-            header { margin-top: -16px; padding-block: 6px; }
+            header { padding-block: 6px; }
             header button { width: 34px; height: 34px; }
             h1 { font-size: 20px; }
         }
@@ -278,6 +272,8 @@
 
         const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
         const DOW = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"];
+        // Weekday names: a row in the sticky header, lined up with the columns below
+        document.querySelector("header").append(el("dows", ...DOW.map((name) => el("dow", name))));
 
         /** @param {Date} d */
         const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -453,7 +449,7 @@
             title.textContent = `${MONTHS[month - 1]} ${year}`;
             prev.disabled = index === 0;
             next.disabled = index === months.length - 1;
-            grid.replaceChildren(el("dows", ...DOW.map((name) => el("dow", name))));
+            grid.replaceChildren();
 
             // Start on the Monday on or before the 1st, end on the Friday on or after the last day
             const d = new Date(year, month - 1, 1);
