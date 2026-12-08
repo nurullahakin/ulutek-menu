@@ -8,6 +8,7 @@
         document.documentElement.dataset.theme = localStorage.getItem("ulutek-menu.theme") || "";
         document.documentElement.classList.toggle("nophotos", localStorage.getItem("ulutek-menu.photos") === "off");
     </script>
+    <link rel="stylesheet" href="https://unpkg.com/tippy.js@6.3.7/dist/tippy.css">
     <style>
         :root {
             color-scheme: light dark;
@@ -232,6 +233,7 @@
             themeButton.querySelector(".moon").style.display = dark ? "none" : "";
             themeButton.querySelector(".sun").style.display = dark ? "" : "none";
             themeButton.ariaLabel = dark ? "Açık tema" : "Koyu tema";
+            themeButton._tippy?.setContent(themeButton.ariaLabel);
         };
         themeButton.addEventListener("click", () => {
             const theme = isDark() ? "light" : "dark";
@@ -245,6 +247,7 @@
         const photosButton = document.getElementById("photos");
         const updatePhotosButton = () => {
             photosButton.ariaLabel = document.documentElement.classList.contains("nophotos") ? "Fotoğrafları göster" : "Fotoğrafları gizle";
+            photosButton._tippy?.setContent(photosButton.ariaLabel);
         };
         photosButton.addEventListener("click", () => {
             const off = document.documentElement.classList.toggle("nophotos");
@@ -252,6 +255,17 @@
             updatePhotosButton();
         });
         updatePhotosButton();
+
+        // Tooltips: the button's label, plus its key. Loaded from a CDN; without it the page just has no tooltips.
+        import("https://esm.sh/tippy.js@6.3.7").then(({ default: tippy }) => {
+            /** @type {Record<string, string>} */
+            const keys = { prev: "←", next: "→" };
+            tippy("header button", {
+                content: (el) => el.ariaLabel + (keys[el.id] ? ` (${keys[el.id]})` : ""),
+                aria: { content: null },
+                touch: false,
+            });
+        }).catch(() => {});
 
         const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
         const DOW = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"];
