@@ -32,10 +32,22 @@
         * { box-sizing: border-box; }
         :root { --pad: 24px; } /* space between the content and the window's sides */
         body {
+            position: relative;
+            isolation: isolate;
             margin: 0;
             background: var(--bg);
             color: var(--text);
             font: 14px/1.4 system-ui, "Segoe UI", sans-serif;
+        }
+        /* The Ulutek building, faded, filling the window and staying put while the page scrolls */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: url("bg.jpg") center / cover;
+            opacity: 0.1;
+            pointer-events: none;
         }
         header {
             /* Month navigation and weekday names. Full width for the background and shadow;
@@ -49,7 +61,8 @@
             z-index: 1;
             padding: 12px max(var(--pad), (100% - 1400px) / 2) 8px;
             border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-            background: var(--bg);
+            background: color-mix(in srgb, var(--bg) 25%, transparent);
+            backdrop-filter: blur(2px);
             transition: box-shadow 0.15s, background-color 0.15s;
         }
         .scrolled header {
