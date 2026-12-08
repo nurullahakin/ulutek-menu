@@ -4,11 +4,12 @@ The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste), easier to 
 
 **[Open it →](https://nurullahakin.github.io/ulutek-menu/)**
 
-- Month view, weekdays side by side; today highlighted
+- Month view, weekdays side by side; opens on today's menu
 - Dish photos; click one to enlarge, or a dish name to search for it
+- Click a day's number to see that day's menu up close
 - Past weeks are kept, so you can look back
 - Light and dark mode; photos can be hidden
-- Works on phones
+- Works on phones, and installs as an app
 
 ## Setup
 
