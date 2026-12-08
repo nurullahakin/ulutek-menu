@@ -30,6 +30,10 @@
         }
         :root[data-theme="light"] { color-scheme: light; }
         :root[data-theme="dark"] { color-scheme: dark; }
+        /* Building photo strength: fainter on the dark page */
+        :root { --photo-opacity: 0.1; }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --photo-opacity: 0.04; } }
+        :root[data-theme="dark"] { --photo-opacity: 0.04; }
         * { box-sizing: border-box; }
         :root { --pad: 24px; } /* space between the content and the window's sides */
         body {
@@ -47,7 +51,7 @@
             inset: 0;
             z-index: -1;
             background: url("bg.jpg") center / cover;
-            opacity: 0.1;
+            opacity: var(--photo-opacity);
             pointer-events: none;
         }
         header {
