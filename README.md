@@ -34,22 +34,18 @@ npx http-server .
 
 ## Photos
 
-Most dish photos come from [Wikimedia Commons](https://commons.wikimedia.org); searching with the Turkish and English name together works best (`okra stew bamya`).
+Dishes with a photo are listed in `dishes.json`; the photo is `img/<key>.jpg`.
 
 To add or replace a dish's photo:
 
-1. Name it after the dish: lowercase, `ç ğ ı ö ş ü` → `c g i o s u`, spaces → `-`, ending in `.jpg`.
-   `Kıymalı Bamya` → `kiymali-bamya.jpg`
-2. Resize it to about 240px wide and put it in `img/`.
-3. Add it to `img/credits.json`. Without this it won't show. Fill in what you know; every field can be left out.
+1. Find its key: the name lowercased, `ç ğ ı ö ş ü` → `c g i o s u`, spaces → `-`.
+   `Kıymalı Bamya` → `kiymali-bamya`
+2. Save the photo as `img/kiymali-bamya.jpg`, about 1000px wide.
+3. Add the dish to `dishes.json`. Without this the photo won't show.
    ```json
-   "kiymali-bamya.jpg": {
-       "source": "https://commons.wikimedia.org/wiki/File:...",
-       "author": "Name",
-       "license": "CC BY-SA 4.0"
-   },
+   "kiymali-bamya": { "author": "ChatGPT" },
    ```
-   For a photo with no credit at all: `"kiymali-bamya.jpg": {},`
+   Every field is optional (`{}` is fine). The photo popup shows `author`, `license` and a `source` link when given.
 4. Reload the page with Ctrl+F5.
 
 ## Screenshot

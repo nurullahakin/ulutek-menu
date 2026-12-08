@@ -183,7 +183,7 @@
             font-size: 12px;
         }
         footer a { color: inherit; }
-        #credits:not(:empty) { margin-top: 4px; }
+        #photo-authors:not(:empty) { margin-top: 4px; }
         @media (max-width: 1024px) {
             :root { --pad: 16px; }
             header { display: flex; padding-bottom: 12px; }
@@ -234,7 +234,7 @@
     <dialog id="day">
         <div><h2></h2><div class="menu"></div></div>
     </dialog>
-    <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="credits"></div></footer>
+    <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors"></div></footer>
 
     <script type="module">
         const themeButton = document.getElementById("theme");
@@ -292,10 +292,14 @@
         // ?today=2026-12-16 pretends it's that day, for testing
         const today = new URLSearchParams(location.search).get("today") || iso(new Date());
 
-        /** @type {Record<string, { source?: string, author?: string, license?: string }>} */
-        let photos = {};
+        /**
+         * Dishes that have a photo (img/<key>.jpg), keyed by slug(name). Every field is optional.
+         * @typedef {{ author?: string, license?: string, source?: string }} Dish
+         * @type {Record<string, Dish>}
+         */
+        let dishes = {};
         try {
-            photos = await (await fetch("img/credits.json", { cache: "no-cache" })).json();
+            dishes = await (await fetch("dishes.json", { cache: "no-cache" })).json();
         } catch {
             // no photos
         }
@@ -331,30 +335,20 @@
         const popupImg = popup.querySelector("img");
 
         /**
-         * Shows a dish photo in the popup: the local thumbnail at once, a larger version from Commons when loaded.
+         * Shows a dish photo in the popup.
          * @param {string} name
-         * @param {string} file
-         * @param {{ source?: string, author?: string, license?: string }} credit
+         * @param {string} src
+         * @param {Dish} info
          */
-        function showPhoto(name, file, credit) {
-            popupImg.src = `img/${file}`;
+        function showPhoto(name, src, info) {
+            popupImg.src = src;
             popupImg.alt = name;
-            const commonsFile = decodeURIComponent((credit.source || "").split("/wiki/File:")[1] || "");
-            if (commonsFile) {
-                const large = new Image();
-                large.onload = () => {
-                    if (popupImg.alt === name) {
-                        popupImg.src = large.src;
-                    }
-                };
-                large.src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsFile)}?width=800`;
-            }
             popup.querySelector("b").textContent = name;
-            const by = [credit.author, credit.license].filter(Boolean).join(", ");
+            const by = [info.author, info.license].filter(Boolean).join(", ");
             const small = popup.querySelector("small");
             small.replaceChildren(by ? `Fotoğraf: ${by}` : "");
-            if (credit.source) {
-                small.append(by ? " · " : "", Object.assign(document.createElement("a"), { href: credit.source, target: "_blank", rel: "noopener", textContent: "Kaynak" }));
+            if (info.source) {
+                small.append(by ? " · " : "", Object.assign(document.createElement("a"), { href: info.source, target: "_blank", rel: "noopener", textContent: "Kaynak" }));
             }
             popup.showModal();
         }
@@ -392,7 +386,7 @@
         }
 
         /**
-         * File name for a dish, e.g. "Kıymalı Bamya" -> "kiymali-bamya.jpg".
+         * Key for a dish, e.g. "Kıymalı Bamya" -> "kiymali-bamya".
          * @param {string} name
          */
         function slug(name) {
@@ -400,31 +394,32 @@
             return name.toLocaleLowerCase("tr")
                 .replace(/[çğıöşü]/g, (c) => map[c])
                 .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-|-$/g, "") + ".jpg";
+                .replace(/^-|-$/g, "");
         }
 
         /**
-         * Dish photo (if there is one) linking to its source, and the name linking to a Google Images search.
+         * Dish photo (if there is one), and the name linking to a Google Images search.
          * @param {string} name
          */
         function dish(name) {
             const frag = document.createDocumentFragment();
-            const file = slug(name);
-            const credit = photos[file];
-            if (credit) {
+            const key = slug(name);
+            const info = dishes[key];
+            if (info) {
+                const src = `img/${key}.jpg`;
                 const link = document.createElement("a");
                 link.className = "photo";
-                link.href = credit.source || `img/${file}`;
+                link.href = src;
                 link.target = "_blank";
                 link.rel = "noopener";
                 const img = document.createElement("img");
-                img.src = `img/${file}`;
+                img.src = src;
                 img.alt = name;
                 img.loading = "lazy";
                 link.append(img);
                 link.addEventListener("click", (e) => {
                     e.preventDefault();
-                    showPhoto(name, file, credit);
+                    showPhoto(name, src, info);
                 });
                 frag.append(link);
             }
@@ -546,20 +541,9 @@
         if (data.updated) {
             document.getElementById("updated").textContent = `Güncelleme: ${new Date(data.updated).toLocaleString("tr-TR")}`;
         }
-        /** @param {boolean} commons */
-        const authors = (commons) => [...new Set(Object.values(photos)
-            .filter((c) => (c.source || "").includes("commons.wikimedia.org") === commons)
-            .map((c) => c.author)
-            .filter(Boolean))].join(", ");
-        const commonsAuthors = authors(true);
-        const otherAuthors = authors(false);
-        if (commonsAuthors || otherAuthors) {
-            const credits = document.getElementById("credits");
-            credits.append("Fotoğraflar: ");
-            if (commonsAuthors) {
-                credits.append(Object.assign(document.createElement("a"), { href: "https://commons.wikimedia.org", textContent: "Wikimedia Commons" }), ` (${commonsAuthors})`);
-            }
-            credits.append(commonsAuthors && otherAuthors ? ", " : "", otherAuthors);
+        const authors = [...new Set(Object.values(dishes).map((d) => d.author).filter(Boolean))];
+        if (authors.length) {
+            document.getElementById("photo-authors").textContent = `Fotoğraflar: ${authors.join(", ")}`;
         }
         render();
 
