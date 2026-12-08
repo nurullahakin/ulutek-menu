@@ -4,6 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ulutek Yemek Menüsü</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#e3e6e8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#13161b" media="(prefers-color-scheme: dark)">
     <script>
         document.documentElement.dataset.theme = localStorage.getItem("ulutek-menu.theme") || "";
         document.documentElement.classList.toggle("nophotos", localStorage.getItem("ulutek-menu.photos") === "off");
