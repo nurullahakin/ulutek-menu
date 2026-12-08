@@ -331,8 +331,9 @@
         }
 
         // Click anywhere but the source link closes it; Esc closes natively
+        // Only a click on the backdrop closes it: the dialog has no padding, so its content covers the dialog itself
         popup.addEventListener("click", (e) => {
-            if (!(e.target instanceof HTMLAnchorElement)) {
+            if (e.target === popup) {
                 popup.close();
             }
         });
