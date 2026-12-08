@@ -44,9 +44,13 @@
             z-index: 1;
             padding: 12px max(var(--pad), (100% - 1400px) / 2) 8px;
             background: var(--bg);
-            transition: box-shadow 0.15s;
+            transition: box-shadow 0.15s, background-color 0.15s;
         }
-        .scrolled header { box-shadow: var(--bar-shadow); }
+        .scrolled header {
+            background: color-mix(in srgb, var(--bg) 80%, transparent);
+            box-shadow: var(--bar-shadow);
+            backdrop-filter: blur(12px);
+        }
         header > :first-child { grid-column: 2; }
         h1 {
             margin: 0;
