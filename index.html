@@ -134,6 +134,10 @@
         dialog p { margin: 0; padding: 10px 14px; }
         dialog small { color: var(--muted); }
         dialog small a { color: inherit; }
+        #day { width: min(92vw, 480px); max-height: 90vh; overflow: auto; }
+        #day > div { padding: 20px 24px 24px; }
+        #day h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+        #day .photo img { height: 140px; max-height: none; object-fit: cover; }
         .dish {
             color: color-mix(in srgb, var(--accent) 45%, var(--text));
             text-decoration: underline;
@@ -157,6 +161,8 @@
             font-weight: 500;
             line-height: 22px;
         }
+        button.num { font-family: inherit; cursor: pointer; }
+        button.num:hover { border-color: var(--accent); }
         .today .num { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
         .today .sec, .today .mains > div { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
         ul { margin: 0; padding: 0; list-style: none; }
@@ -221,6 +227,9 @@
     <dialog id="popup">
         <img alt="">
         <p><b></b><br><small></small></p>
+    </dialog>
+    <dialog id="day">
+        <div><h2></h2><div class="menu"></div></div>
     </dialog>
     <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="credits"></div></footer>
 
@@ -345,13 +354,37 @@
             popup.showModal();
         }
 
-        // Click anywhere but the source link closes it; Esc closes natively
-        // Only a click on the backdrop closes it: the dialog has no padding, so its content covers the dialog itself
-        popup.addEventListener("click", (e) => {
-            if (e.target === popup) {
-                popup.close();
-            }
-        });
+        const dayPopup = document.getElementById("day");
+
+        /**
+         * A day's menu rows: soup, the two mains side by side, side dish, dessert.
+         * @param {string[][]} parts
+         */
+        function menuRows(parts) {
+            return parts.map((part, i) => i === 1 && part.length === 2
+                ? el("sec mains", el("", dish(part[0])), el("", dish(part[1])))
+                : el("sec", dish(part[0])));
+        }
+
+        /**
+         * Shows a day's menu in a popup, laid out as in the month view, with bigger photos.
+         * @param {Date} date
+         * @param {string[][]} parts
+         */
+        function showDay(date, parts) {
+            dayPopup.querySelector("h2").textContent = date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
+            dayPopup.querySelector(".menu").replaceChildren(...menuRows(parts));
+            dayPopup.showModal();
+        }
+
+        // Only a click on the backdrop closes them: they have no padding, so their content covers the dialog itself. Esc closes natively.
+        for (const dialog of [popup, dayPopup]) {
+            dialog.addEventListener("click", (e) => {
+                if (e.target === dialog) {
+                    dialog.close();
+                }
+            });
+        }
 
         /**
          * File name for a dish, e.g. "Kıymalı Bamya" -> "kiymali-bamya.jpg".
@@ -446,15 +479,17 @@
                     } else if (key < today) {
                         cell.classList.add("past");
                     }
-                    const num = el("num", String(d.getDate()), Object.assign(document.createElement("span"), { className: "dname", textContent: DOW[dow - 1] }));
                     const parts = info && !info.off ? sections(info.items) : null;
+                    const num = document.createElement(parts ? "button" : "div");
+                    num.className = "num";
+                    num.append(String(d.getDate()), Object.assign(document.createElement("span"), { className: "dname", textContent: DOW[dow - 1] }));
                     if (parts) {
-                        parts.forEach((part, i) => {
-                            const sec = i === 1 && part.length === 2
-                                ? el("sec mains", el("", dish(part[0])), el("", dish(part[1])))
-                                : el("sec", dish(part[0]));
-                            cell.append(sec);
-                        });
+                        const date = new Date(d);
+                        num.type = "button";
+                        num.addEventListener("click", () => showDay(date, parts));
+                    }
+                    if (parts) {
+                        cell.append(...menuRows(parts));
                     } else {
                         if (!info) {
                             cell.classList.add("nodata");
@@ -493,7 +528,7 @@
         prev.addEventListener("click", () => go(-1));
         next.addEventListener("click", () => go(1));
         document.addEventListener("keydown", (e) => {
-            if (popup.open) {
+            if (document.querySelector("dialog[open]")) {
                 return;
             }
             if (e.key === "ArrowLeft") {
