@@ -185,7 +185,11 @@
         dialog small { color: var(--muted); }
         dialog small a { color: inherit; }
         #day { width: min(92vw, 480px); }
-        #day > div { max-height: 90vh; overflow: auto; padding: 16px 20px 20px; } /* the inner part scrolls, so the close button stays put */
+        /* Only the dishes scroll: the date (with the close button) and the menu's rating stay put */
+        #day > div { display: flex; flex-direction: column; max-height: 90vh; padding: 14px 16px 12px; }
+        #day .menu { min-height: 0; overflow: auto; }
+        #day .sec:first-child { padding-top: 0; }
+        #day .sec:last-child { padding-bottom: 0; }
         dialog .close {
             position: absolute;
             top: 10px;
@@ -210,8 +214,8 @@
             flex-wrap: wrap;
             justify-content: space-between;
             gap: 8px 12px;
-            margin-top: 12px;
-            padding-top: 12px;
+            margin-top: 8px;
+            padding-top: 8px;
             border-top: 1px solid var(--line);
             font-weight: 600;
         }
