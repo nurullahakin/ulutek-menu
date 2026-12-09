@@ -628,6 +628,8 @@
 
         const popup = document.getElementById("popup");
         const popupImg = popup.querySelector("img");
+        // Clear the photo on close, so the next one never briefly shows the previous
+        popup.addEventListener("close", () => popupImg.removeAttribute("src"));
 
         /**
          * Shows a dish photo in the popup.
