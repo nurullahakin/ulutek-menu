@@ -163,12 +163,70 @@
         }
         dialog::backdrop { background: rgba(16, 24, 40, 0.6); }
         dialog img { display: block; width: 100%; max-height: 75vh; object-fit: contain; background: var(--bg); }
-        dialog p { margin: 0; padding: 10px 14px; }
+        .caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; }
+        .caption p { margin: 0; }
         dialog small { color: var(--muted); }
         dialog small a { color: inherit; }
         #day { width: min(92vw, 480px); max-height: 90vh; overflow: auto; }
         #day > div { padding: 20px 24px 24px; }
         #day h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+        .menu-rate {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px 12px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line);
+            font-weight: 600;
+        }
+        .menu-rate[hidden] { display: none; }
+        .menu-rate .rate { margin-left: auto; }
+        /* Clear the day's ratings: a danger icon at the row's end; hidden (keeping its space) when there's nothing to clear */
+        .clear-ratings {
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            margin-left: -4px;
+            border: 0;
+            border-radius: 6px;
+            background: none;
+            color: light-dark(#c0392b, #ef7a6c);
+            cursor: pointer;
+        }
+        .clear-ratings svg { width: 18px; height: 18px; }
+        .clear-ratings:hover { background: light-dark(#fbeaea, #4a2a2a); }
+        .clear-ratings.off { visibility: hidden; }
+        /* Star rating. Hovering previews: stars up to the pointer fill, the rest don't. */
+        /* [★ 4,2 (12)] | Puanınız: [★★★★★] */
+        .rating { display: flex; align-items: center; flex-shrink: 0; font-weight: 400; white-space: nowrap; }
+        .avg { display: flex; align-items: center; gap: 4px; }
+        .rating .avg { padding-right: 12px; margin-right: 12px; border-right: 1px solid var(--line); }
+        .name-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .name-line .avg { align-self: center; flex-shrink: 0; white-space: nowrap; }
+        .avg svg { width: 18px; height: 18px; color: #f5a524; }
+        .avg.none svg { color: var(--muted); opacity: 0.4; }
+        .avg small { color: var(--muted); }
+        .yours { margin-right: 2px; color: var(--muted); }
+        /* Text with a tooltip: dotted underline. "Puanınız" has one only while showing a suggestion. */
+        .rating:has(.hint) .yours { text-decoration: underline dotted; text-underline-offset: 3px; }
+        .stars { display: flex; }
+        .stars button {
+            display: grid;
+            padding: 4px;
+            border: 0;
+            background: none;
+            color: color-mix(in srgb, var(--muted) 35%, transparent);
+            cursor: pointer;
+            user-select: none;
+        }
+        .stars svg { width: 26px; height: 26px; transition: transform 0.1s; }
+        .stars button.hint { color: color-mix(in srgb, var(--muted) 60%, transparent); } /* a bit stronger than an empty star */
+        .stars button.on, .stars:hover button { color: #f5a524; }
+        .stars button:hover ~ button { color: color-mix(in srgb, var(--muted) 35%, transparent); }
+        .stars button:hover svg { transform: scale(1.15); }
         #day .photo img { height: 140px; max-height: none; object-fit: cover; }
         .dish {
             color: color-mix(in srgb, var(--accent) 45%, var(--text));
@@ -194,6 +252,23 @@
             line-height: 22px;
         }
         button.num { font-family: inherit; cursor: pointer; }
+        /* The menu's average, top right, mirroring the day number; only once it has ratings */
+        .day-avg {
+            position: absolute;
+            top: -16px;
+            right: 10px;
+            padding: 0 6px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--card);
+            box-shadow: var(--shadow);
+            font-size: 13px;
+            line-height: 22px;
+        }
+        .day-avg svg { width: 15px; height: 15px; }
+        .day-avg.none { display: none; }
+        .avg.suggest, .avg.suggest svg { color: var(--muted); }
+        .day-avg.suggest span { text-decoration: underline dotted; text-underline-offset: 3px; } /* has a tooltip */
         button.num:hover { border-color: var(--accent); }
         .today .num { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
         .today .sec, .today .mains > div { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -259,10 +334,10 @@
     <main class="grid" id="grid"></main>
     <dialog id="popup">
         <img alt="">
-        <p><b></b><br><small></small></p>
+        <div class="caption"><p><b></b><br><small></small></p><div class="rate"></div></div>
     </dialog>
     <dialog id="day">
-        <div><h2></h2><div class="menu"></div></div>
+        <div><h2></h2><div class="menu"></div><div class="menu-rate">Menü<div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
     </dialog>
     <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors"></div></footer>
 
@@ -311,13 +386,38 @@
         updateBgButton();
 
         // Tooltips: the button's label, plus its key. Loaded from a CDN; without it the page just has no tooltips.
-        import("https://esm.sh/tippy.js@6.3.7").then(({ default: tippy }) => {
-            /** @type {Record<string, string>} */
-            const keys = { prev: "←", next: "→" };
-            tippy("header button", {
-                content: (el) => el.ariaLabel + (keys[el.id] ? ` (${keys[el.id]})` : ""),
+        import("https://esm.sh/tippy.js@6.3.7").then(({ default: tippy, delegate }) => {
+            const options = {
                 aria: { content: null },
                 touch: false,
+                delay: [600, 0], // show after a pause, hide at once
+                // Inside a popup, or the tooltip would sit behind it
+                appendTo: (el) => el.closest("dialog") || document.body,
+            };
+            /** @type {Record<string, string>} */
+            const keys = { prev: "←", next: "→" };
+            tippy("header button, .clear-ratings", {
+                ...options,
+                content: (el) => el.ariaLabel + (keys[el.id] ? ` (${keys[el.id]})` : ""),
+            });
+            // The menu's "Puanınız", while it shows a suggestion (gray stars). Delegated: the stars are rebuilt on each popup.
+            delegate(document.getElementById("day"), {
+                ...options,
+                target: ".yours",
+                onShow: (tip) => {
+                    if (!tip.reference.closest(".rating")?.querySelector(".hint")) {
+                        return false;
+                    }
+                    const avg = myDishAverage(dayPopup.dataset.date).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+                    tip.setContent(`Gri yıldızlar bir öneri: yemeklere verdiğiniz puanların ortalaması ${avg}`);
+                },
+            });
+            // The month view's gray pill: a suggestion while the menu has no ratings
+            delegate(document.getElementById("grid"), {
+                ...options,
+                target: ".day-avg",
+                content: "Öneri: yemeklere verdiğiniz puanların ortalaması",
+                onShow: (tip) => (tip.reference.classList.contains("suggest") ? undefined : false),
             });
         }).catch(() => {});
 
@@ -373,6 +473,122 @@
             return div;
         }
 
+        // Ratings, for now kept in this browser only: { "2026-12-08": { "nohut": 4, "menu": 3 } }
+        const RATINGS_KEY = "ulutek-menu.ratings";
+        /** @type {Record<string, Record<string, number>>} */
+        let ratings = {};
+        try {
+            ratings = JSON.parse(localStorage.getItem(RATINGS_KEY) || "{}") || {};
+        } catch {
+            // unreadable; start empty, and don't overwrite it until a rating is given
+        }
+
+        /**
+         * Everyone's average for an item on a day. For now only this browser's ratings exist,
+         * so it's your own rating, counted once; the backend will supply the real numbers.
+         * @param {string} date
+         * @param {string} item
+         * @returns {{ avg: number, count: number }}
+         */
+        function average(date, item) {
+            const mine = ratings[date]?.[item];
+            return mine ? { avg: mine, count: 1 } : { avg: 0, count: 0 };
+        }
+
+        /**
+         * Suggested menu rating while you haven't given one: your own ratings of that day's dishes, averaged
+         * and rounded to whole stars. 0 if you rated none.
+         * @param {string} date
+         */
+        function suggestedMenu(date) {
+            return Math.round(myDishAverage(date));
+        }
+
+        /**
+         * Average of your own ratings of a day's dishes; 0 if you rated none.
+         * @param {string} date
+         */
+        function myDishAverage(date) {
+            const mine = (data.days[date]?.items || []).map((name) => ratings[date]?.[slug(name)]).filter(Boolean);
+            return mine.length ? mine.reduce((a, b) => a + b, 0) / mine.length : 0;
+        }
+
+        const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>';
+
+        /**
+         * Average rating, "★ 4,2 (12)"; just a faded star when there are none yet.
+         * Every badge on the page is repainted when a rating changes.
+         * @param {string} date
+         * @param {string} item
+         */
+        function avgBadge(date, item) {
+            const badge = el("avg");
+            badge.dataset.date = date;
+            badge.dataset.item = item;
+            badge.innerHTML = STAR;
+            badge.append(document.createElement("span"), document.createElement("small"));
+            paintAvg(badge);
+            return badge;
+        }
+
+        /** @param {Element} badge */
+        function paintAvg(badge) {
+            const { avg, count } = average(badge.dataset.date, badge.dataset.item);
+            // With data-suggest: no ratings yet, so show your dish average instead, in gray and without a count
+            const suggestion = !count && badge.dataset.suggest ? myDishAverage(badge.dataset.date) : 0;
+            const value = count ? avg : suggestion;
+            badge.classList.toggle("none", !value);
+            badge.classList.toggle("suggest", !count && !!suggestion);
+            badge.querySelector("span").textContent = value ? value.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "";
+            badge.querySelector("small").textContent = count ? `(${count})` : "";
+        }
+
+        /** Saves the ratings and repaints every star row, average and clear button on the page. */
+        function ratingsChanged() {
+            localStorage.setItem(RATINGS_KEY, JSON.stringify(ratings));
+            document.querySelectorAll(".avg").forEach(paintAvg);
+            document.querySelectorAll(".stars").forEach((s) => s.show?.());
+            updateClearButton();
+        }
+
+        /**
+         * 1 to 5 stars for an item on a day, with the average before them. Clicking the current rating clears it.
+         * @param {string} date "2026-12-08"
+         * @param {string} item dish key, or "menu"
+         */
+        function stars(date, item) {
+            const box = el("stars");
+            const avg = avgBadge(date, item);
+            // Your rating in gold; for an unrated menu, the suggestion from your dish ratings in a darker gray
+            const show = () => {
+                const value = ratings[date]?.[item] || 0;
+                const hint = !value && item === "menu" ? suggestedMenu(date) : 0;
+                [...box.children].forEach((b, i) => {
+                    b.classList.toggle("on", i < value);
+                    b.classList.toggle("hint", i < hint);
+                });
+            };
+            box.show = show;
+            for (let n = 1; n <= 5; n++) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.ariaLabel = `${n} yıldız`;
+                b.innerHTML = STAR;
+                b.addEventListener("click", () => {
+                    const day = (ratings[date] ||= {});
+                    if (day[item] === n) {
+                        delete day[item];
+                    } else {
+                        day[item] = n;
+                    }
+                    ratingsChanged();
+                });
+                box.append(b);
+            }
+            show();
+            return el("rating", avg, el("yours", "Puanınız:"), box);
+        }
+
         const popup = document.getElementById("popup");
         const popupImg = popup.querySelector("img");
 
@@ -381,8 +597,9 @@
          * @param {string} name
          * @param {string} src
          * @param {Dish} info
+         * @param {string} date the day it was served on, for rating
          */
-        function showPhoto(name, src, info) {
+        function showPhoto(name, src, info, date) {
             popupImg.src = src;
             popupImg.alt = name;
             popup.querySelector("b").textContent = name;
@@ -392,6 +609,8 @@
             if (info.source) {
                 small.append(by ? " · " : "", Object.assign(document.createElement("a"), { href: info.source, target: "_blank", rel: "noopener", textContent: "Kaynak" }));
             }
+            // Only today and past days can be rated
+            popup.querySelector(".rate").replaceChildren(...(date <= today ? [stars(date, slug(name))] : []));
             popup.showModal();
         }
 
@@ -400,11 +619,12 @@
         /**
          * A day's menu rows: soup, the two mains side by side, side dish, dessert.
          * @param {string[][]} parts
+         * @param {string} date
          */
-        function menuRows(parts) {
+        function menuRows(parts, date) {
             return parts.map((part, i) => i === 1 && part.length === 2
-                ? el("sec mains", el("", dish(part[0])), el("", dish(part[1])))
-                : el("sec", dish(part[0])));
+                ? el("sec mains", el("", dish(part[0], date)), el("", dish(part[1], date)))
+                : el("sec", dish(part[0], date)));
         }
 
         /**
@@ -413,10 +633,38 @@
          * @param {string[][]} parts
          */
         function showDay(date, parts) {
+            const key = iso(date);
             dayPopup.querySelector("h2").textContent = date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
-            dayPopup.querySelector(".menu").replaceChildren(...menuRows(parts));
+            const menu = dayPopup.querySelector(".menu");
+            menu.replaceChildren(...menuRows(parts, key));
+            // Each dish's average at the end of its name's line (today and past days)
+            if (key <= today) {
+                for (const a of menu.querySelectorAll(".dish")) {
+                    const line = el("name-line");
+                    a.replaceWith(line);
+                    line.append(a, avgBadge(key, slug(a.textContent)));
+                }
+            }
+            // Only today and past days can be rated
+            const rate = dayPopup.querySelector(".menu-rate");
+            rate.hidden = key > today;
+            rate.querySelector(".rate").replaceChildren(...(key > today ? [] : [stars(key, "menu")]));
+            dayPopup.dataset.date = key;
+            updateClearButton();
             dayPopup.showModal();
         }
+
+        // Clears your menu and dish ratings for the day in the popup; only shown when there are some
+        const clearButton = dayPopup.querySelector(".clear-ratings");
+        function updateClearButton() {
+            clearButton.classList.toggle("off", !Object.keys(ratings[dayPopup.dataset.date] || {}).length);
+        }
+        clearButton.addEventListener("click", () => {
+            if (confirm("Bu menüdeki tüm puanlarınız silinsin mi?")) {
+                delete ratings[dayPopup.dataset.date];
+                ratingsChanged();
+            }
+        });
 
         // Only a click on the backdrop closes them: they have no padding, so their content covers the dialog itself. Esc closes natively.
         for (const dialog of [popup, dayPopup]) {
@@ -442,8 +690,9 @@
         /**
          * Dish photo (if there is one), and the name linking to a Google Images search.
          * @param {string} name
+         * @param {string} date the day it's served on
          */
-        function dish(name) {
+        function dish(name, date) {
             const frag = document.createDocumentFragment();
             const key = slug(name);
             const info = dishes[key];
@@ -461,7 +710,7 @@
                 link.append(img);
                 link.addEventListener("click", (e) => {
                     e.preventDefault();
-                    showPhoto(name, src, info);
+                    showPhoto(name, src, info, date);
                 });
                 frag.append(link);
             }
@@ -531,7 +780,7 @@
                         num.addEventListener("click", () => showDay(date, parts));
                     }
                     if (parts) {
-                        cell.append(...menuRows(parts));
+                        cell.append(...menuRows(parts, key));
                     } else {
                         if (!info) {
                             cell.classList.add("nodata");
@@ -543,12 +792,19 @@
                         const plain = !info || info.off;
                         ul.append(...(info ? info.items : ["—"]).map((t) => {
                             const li = document.createElement("li");
-                            li.append(plain ? t : dish(t));
+                            li.append(plain ? t : dish(t, key));
                             return li;
                         }));
                         cell.append(el("sec", ul), el("sec"), el("sec"), el("sec"));
                     }
                     cell.append(num);
+                    if (parts && key <= today) {
+                        const avg = avgBadge(key, "menu");
+                        avg.classList.add("day-avg");
+                        avg.dataset.suggest = "1";
+                        paintAvg(avg);
+                        cell.append(avg);
+                    }
                     week.append(cell);
                 }
                 d.setDate(d.getDate() + 1);
