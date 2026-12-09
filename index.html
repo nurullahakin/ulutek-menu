@@ -266,9 +266,13 @@
         }
         .stars svg { width: 26px; height: 26px; transition: transform 0.1s; }
         .stars button.hint { color: color-mix(in srgb, var(--muted) 60%, transparent); } /* a bit stronger than an empty star */
-        .stars button.on, .stars:hover button { color: #f5a524; }
-        .stars button:hover ~ button { color: color-mix(in srgb, var(--muted) 35%, transparent); }
-        .stars button:hover svg { transform: scale(1.15); }
+        .stars button.on { color: #f5a524; }
+        /* Hover preview only with a mouse: on touch, a tapped star would keep looking hovered */
+        @media (hover: hover) {
+            .stars:hover button { color: #f5a524; }
+            .stars button:hover ~ button { color: color-mix(in srgb, var(--muted) 35%, transparent); }
+            .stars button:hover svg { transform: scale(1.15); }
+        }
         #day .photo img { height: 150px; max-height: none; object-fit: cover; }
         /* A dish's name on one line, scrolling back and forth when it doesn't fit */
         .dish-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
