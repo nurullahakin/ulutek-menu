@@ -182,9 +182,26 @@
         .caption.wrapped .rate { flex-basis: 100%; padding-top: 8px; border-top: 1px solid var(--line); }
         dialog small { color: var(--muted); }
         dialog small a { color: inherit; }
-        #day { width: min(92vw, 480px); max-height: 90vh; overflow: auto; }
-        #day > div { padding: 16px 20px 20px; }
-        #day h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+        #day { width: min(92vw, 480px); }
+        #day > div { max-height: 90vh; overflow: auto; padding: 16px 20px 20px; } /* the inner part scrolls, so the close button stays put */
+        dialog .close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1;
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--card) 85%, transparent);
+            box-shadow: var(--shadow);
+            color: var(--text);
+            cursor: pointer;
+        }
+        dialog .close svg { width: 18px; height: 18px; }
+        #day h2 { margin: 0 0 8px; padding-right: 40px; font-size: 18px; font-weight: 600; }
         .menu-rate {
             display: flex;
             align-items: center;
@@ -367,10 +384,12 @@
     </header>
     <main class="grid" id="grid"></main>
     <dialog id="popup">
+        <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <img alt="" tabindex="-1" autofocus>
         <div class="caption"><p><b></b><span class="find"></span><br><small></small></p><div class="rate"></div></div>
     </dialog>
     <dialog id="day">
+        <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div><h2 tabindex="-1" autofocus></h2><div class="menu"></div><div class="menu-rate">Menü<div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
     </dialog>
     <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors"></div></footer>
@@ -430,9 +449,9 @@
             };
             /** @type {Record<string, string>} */
             const keys = { prev: "←", next: "→" };
-            tippy("header button, .clear-ratings", {
+            tippy("header button, .clear-ratings, dialog .close", {
                 ...options,
-                content: (el) => el.ariaLabel + (keys[el.id] ? ` (${keys[el.id]})` : ""),
+                content: (el) => el.ariaLabel + ((keys[el.id] || el.dataset.key) ? ` (${keys[el.id] || el.dataset.key})` : ""),
             });
             // Image search next to the dish name in the photo popup
             delegate(document.body, { ...options, target: ".search", content: (el) => el.ariaLabel });
@@ -734,6 +753,7 @@
 
         // Only a click on the backdrop closes them: they have no padding, so their content covers the dialog itself. Esc closes natively.
         for (const dialog of [popup, dayPopup]) {
+            dialog.querySelector(".close").addEventListener("click", () => dialog.close());
             dialog.addEventListener("click", (e) => {
                 if (e.target === dialog) {
                     dialog.close();
