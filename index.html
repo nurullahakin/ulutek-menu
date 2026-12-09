@@ -147,9 +147,20 @@
         .mains { display: grid; grid-template-columns: 1fr 1fr; }
         .mains > div:first-child { padding-right: 10px; }
         .mains > div + div { padding-left: 10px; border-left: 1px solid var(--line); }
-        .photo { display: block; margin-bottom: 6px; overflow: hidden; border-radius: 6px; }
+        .photo { display: block; overflow: hidden; border-radius: 6px; }
         .nophotos .photo, :root:not(.nophotos) #photos .slash, :root:not(.nobg) #bg .slash, .nobg body::before { display: none; }
-        .photo img { display: block; width: 100%; height: 80px; object-fit: cover; transition: transform 0.3s; }
+        .photo img { display: block; width: 100%; height: 110px; object-fit: cover; transition: transform 0.3s; }
+        /* The dish's name over the bottom of its photo, on a see-through strip. Clicks pass through to the photo, except on the magnifier and rating. */
+        .dish-item { position: relative; }
+        :root:not(.nophotos) .has-photo > :last-child {
+            position: absolute;
+            inset: auto 0 0;
+            padding: 3px 8px;
+            border-radius: 0 0 6px 6px; /* the photo's bottom corners */
+            background: color-mix(in srgb, var(--card) 80%, transparent); /* no blur: it would pull in the card below the photo */
+            pointer-events: none;
+        }
+        .has-photo .search, .has-photo .avg { pointer-events: auto; }
         .photo:hover img { transform: scale(1.06); }
         dialog {
             width: min(90vw, 800px);
@@ -227,7 +238,7 @@
         .stars button.on, .stars:hover button { color: #f5a524; }
         .stars button:hover ~ button { color: color-mix(in srgb, var(--muted) 35%, transparent); }
         .stars button:hover svg { transform: scale(1.15); }
-        #day .photo img { height: 140px; max-height: none; object-fit: cover; }
+        #day .photo img { height: 180px; max-height: none; object-fit: cover; }
         /* Image search for a dish: a magnifier after its name, with a generous hit area */
         .search {
             display: inline-grid;
@@ -707,9 +718,9 @@
          * @param {string} date the day it's served on
          */
         function dish(name, date) {
-            const frag = document.createDocumentFragment();
             const key = slug(name);
             const info = dishes[key];
+            const item = el(info ? "dish-item has-photo" : "dish-item");
             if (info) {
                 const src = `img/${key}.jpg`;
                 const link = document.createElement("a");
@@ -726,7 +737,7 @@
                     e.preventDefault();
                     showPhoto(name, src, info, date);
                 });
-                frag.append(link);
+                item.append(link);
             }
             const search = document.createElement("a");
             search.className = "search";
@@ -741,8 +752,8 @@
             tail.append(search);
             const line = el("dish-name", name.slice(0, cut), tail);
             line.dataset.name = name;
-            frag.append(line);
-            return frag;
+            item.append(line);
+            return item;
         }
 
         /**
