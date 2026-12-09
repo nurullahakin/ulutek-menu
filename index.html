@@ -280,7 +280,7 @@
             line-height: 22px;
         }
         button.num { font-family: inherit; cursor: pointer; }
-        /* The menu's average, top right, mirroring the day number; only once it has ratings */
+        /* The menu's average, top right, mirroring the day number */
         .day-avg {
             position: absolute;
             top: -16px;
@@ -294,7 +294,6 @@
             line-height: 22px;
         }
         .day-avg svg { width: 15px; height: 15px; }
-        .day-avg.none { display: none; }
         .avg.suggest, .avg.suggest svg { color: var(--muted); }
         .day-avg.suggest span { text-decoration: underline dotted; text-underline-offset: 3px; } /* has a tooltip */
         button.num:hover { border-color: var(--accent); }
@@ -576,8 +575,9 @@
             const value = count ? avg : suggestion;
             badge.classList.toggle("none", !value);
             badge.classList.toggle("suggest", !count && !!suggestion);
-            badge.querySelector("span").textContent = value ? value.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "";
-            badge.querySelector("small").textContent = count ? `(${count})` : "";
+            // Unrated: the gray star, "?" and (0)
+            badge.querySelector("span").textContent = value ? value.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "?";
+            badge.querySelector("small").textContent = count || !value ? `(${count})` : "";
         }
 
         /** Saves the ratings and repaints every star row, average and clear button on the page. */
