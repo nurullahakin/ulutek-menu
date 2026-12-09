@@ -104,6 +104,9 @@
         header button:disabled { opacity: 0.3; cursor: default; }
         header svg { width: 20px; height: 20px; }
         .tools { justify-self: end; display: flex; gap: 8px; }
+        /* Reload: only in the installed app, which has no address bar or pull-to-refresh from anywhere */
+        #reload { display: none; }
+        @media (display-mode: standalone) { #reload { display: grid; } }
         .grid {
             display: flex;
             flex-direction: column;
@@ -395,6 +398,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
         </button>
         <div class="tools">
+            <button id="reload" type="button" aria-label="Yenile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>
+            </button>
             <button id="bg" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-4 8 4v13"/><path d="M2 21h20M9 21v-5h6v5M8 11h2M14 11h2"/><path class="slash" d="M2 2l20 20"/></svg>
             </button>
@@ -419,6 +425,7 @@
     <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors"></div></footer>
 
     <script type="module">
+        document.getElementById("reload").addEventListener("click", () => location.reload());
         const themeButton = document.getElementById("theme");
         const darkQuery = matchMedia("(prefers-color-scheme: dark)");
         const isDark = () => (document.documentElement.dataset.theme || (darkQuery.matches ? "dark" : "light")) === "dark";
