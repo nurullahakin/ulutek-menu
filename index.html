@@ -228,13 +228,18 @@
         .stars button:hover ~ button { color: color-mix(in srgb, var(--muted) 35%, transparent); }
         .stars button:hover svg { transform: scale(1.15); }
         #day .photo img { height: 140px; max-height: none; object-fit: cover; }
-        .dish {
-            color: color-mix(in srgb, var(--accent) 45%, var(--text));
-            text-decoration: underline;
-            text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
-            text-underline-offset: 3px;
+        /* Image search for a dish: a magnifier after its name, with a generous hit area */
+        .search {
+            display: inline-grid;
+            place-items: center;
+            margin: -6px -6px -6px 0;
+            padding: 6px;
+            vertical-align: middle;
+            color: color-mix(in srgb, var(--muted) 50%, transparent);
         }
-        .dish:hover { color: var(--accent); text-decoration-color: currentColor; }
+        .search:hover { color: var(--accent); }
+        .search svg { width: 14px; height: 14px; }
+        .nowrap { white-space: nowrap; }
         .num {
             position: absolute;
             top: -16px;
@@ -407,6 +412,8 @@
                 ...options,
                 content: (el) => el.ariaLabel + (keys[el.id] ? ` (${keys[el.id]})` : ""),
             });
+            // Image search next to each dish name, in the month view and the day popup
+            delegate(document.body, { ...options, target: ".search", content: (el) => el.ariaLabel });
             // The menu's "Puanınız", while it shows a suggestion (gray stars). Delegated: the stars are rebuilt on each popup.
             delegate(document.getElementById("day"), {
                 ...options,
@@ -646,10 +653,10 @@
             menu.replaceChildren(...menuRows(parts, key));
             // Each dish's average at the end of its name's line (today and past days)
             if (key <= today) {
-                for (const a of menu.querySelectorAll(".dish")) {
+                for (const name of menu.querySelectorAll(".dish-name")) {
                     const line = el("name-line");
-                    a.replaceWith(line);
-                    line.append(a, avgBadge(key, slug(a.textContent)));
+                    name.replaceWith(line);
+                    line.append(name, avgBadge(key, slug(name.dataset.name)));
                 }
             }
             // Only today and past days can be rated
@@ -695,7 +702,7 @@
         }
 
         /**
-         * Dish photo (if there is one), and the name linking to a Google Images search.
+         * Dish photo (if there is one), and the name with an image search button.
          * @param {string} name
          * @param {string} date the day it's served on
          */
@@ -721,13 +728,20 @@
                 });
                 frag.append(link);
             }
-            const a = document.createElement("a");
-            a.className = "dish";
-            a.href = `https://www.google.com/search?udm=2&q=${encodeURIComponent(name)}`;
-            a.target = "_blank";
-            a.rel = "noopener";
-            a.textContent = name;
-            frag.append(a);
+            const search = document.createElement("a");
+            search.className = "search";
+            search.href = `https://www.google.com/search?udm=2&q=${encodeURIComponent(name)}`;
+            search.target = "_blank";
+            search.rel = "noopener";
+            search.ariaLabel = "Görsellerde ara";
+            search.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`;
+            // The last word and the magnifier stay together, so it never wraps onto a line of its own
+            const cut = name.lastIndexOf(" ") + 1;
+            const tail = Object.assign(document.createElement("span"), { className: "nowrap", textContent: name.slice(cut) });
+            tail.append(search);
+            const line = el("dish-name", name.slice(0, cut), tail);
+            line.dataset.name = name;
+            frag.append(line);
             return frag;
         }
 
