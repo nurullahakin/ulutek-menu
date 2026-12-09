@@ -290,7 +290,7 @@
             :root { --pad: 16px; }
             header { display: flex; padding-bottom: 12px; }
             .grid { margin-top: 24px; }
-            h1 { min-width: 0; flex: 1; }
+            h1 { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* one line; cut short only on the narrowest phones */
             .grid { display: flex; flex-direction: column; row-gap: 32px; }
             :root:not(.nophotos) .grid { row-gap: 40px; }
             .week { display: contents; } /* days flow on; a week with only hidden days leaves no gap */
@@ -298,6 +298,13 @@
             .dows, .day.other, .day.nodata { display: none; }
             .dname { display: inline; margin-left: 0.3em; }
             .day.today { scroll-margin-top: 160px; }
+        }
+        /* Narrow phones: tighter header, so the month title stays on one line */
+        @media (max-width: 420px) {
+            header { gap: 8px; }
+            .tools { gap: 6px; }
+            header button { width: 36px; height: 36px; }
+            h1 { font-size: 17px; }
         }
         /* Phones in landscape, small tablets: two days side by side */
         @media (min-width: 641px) and (max-width: 1024px) {
