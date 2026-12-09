@@ -36,6 +36,10 @@
         @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --photo-opacity: 0.04; } }
         :root[data-theme="dark"] { --photo-opacity: 0.04; }
         * { box-sizing: border-box; }
+        /* No page scrolling behind an open popup; the scrollbar's space stays, so nothing shifts */
+        :root { scrollbar-gutter: stable; }
+        :root:has(dialog[open]) { overflow: hidden; }
+        #day .menu { overscroll-behavior: contain; }
         :root { --pad: 24px; } /* space between the content and the window's sides */
         body {
             position: relative;
