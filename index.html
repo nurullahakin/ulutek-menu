@@ -151,7 +151,7 @@
         .photo { display: block; overflow: hidden; border-radius: 6px; }
         .nophotos .photo, :root:not(.nophotos) #photos .slash, :root:not(.nobg) #bg .slash, .nobg body::before { display: none; }
         .photo img { display: block; width: 100%; height: 110px; object-fit: cover; transition: transform 0.3s; }
-        /* The dish's name over the bottom of its photo, on a see-through strip. Clicks pass through to the photo, except on the magnifier and rating. */
+        /* The dish's name over the bottom of its photo, on a see-through strip. Clicks pass through to the photo, except on the rating. */
         .dish-item { position: relative; }
         :root:not(.nophotos) .has-photo > :last-child {
             position: absolute;
@@ -161,7 +161,7 @@
             background: color-mix(in srgb, var(--card) 80%, transparent); /* no blur: it would pull in the card below the photo */
             pointer-events: none;
         }
-        .has-photo .search, .has-photo .avg { pointer-events: auto; }
+        .has-photo .avg { pointer-events: auto; }
         .photo:hover img { transform: scale(1.06); }
         dialog {
             width: min(90vw, 800px);
@@ -240,7 +240,7 @@
         .stars button:hover ~ button { color: color-mix(in srgb, var(--muted) 35%, transparent); }
         .stars button:hover svg { transform: scale(1.15); }
         #day .photo img { height: 180px; max-height: none; object-fit: cover; }
-        /* A dish's name on one line, scrolling back and forth when it doesn't fit; the image search stays at the right */
+        /* A dish's name on one line, scrolling back and forth when it doesn't fit */
         .dish-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
         .name-line > .dish-name { flex: 1; }
         .dish-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -252,13 +252,13 @@
             0%, 15% { transform: translateX(0); }
             85%, 100% { transform: translateX(var(--shift)); }
         }
-        /* Image search: a magnifier with a generous hit area */
+        /* Image search in the photo popup: a magnifier after the name, with a generous hit area */
         .search {
-            display: grid;
+            display: inline-grid;
             place-items: center;
-            flex-shrink: 0;
-            margin: -6px;
+            margin: -6px -6px -6px 4px;
             padding: 6px;
+            vertical-align: middle;
             color: color-mix(in srgb, var(--muted) 50%, transparent);
         }
         .search:hover { color: var(--accent); }
@@ -368,7 +368,7 @@
     <main class="grid" id="grid"></main>
     <dialog id="popup">
         <img alt="">
-        <div class="caption"><p><b></b><br><small></small></p><div class="rate"></div></div>
+        <div class="caption"><p><b></b><span class="find"></span><br><small></small></p><div class="rate"></div></div>
     </dialog>
     <dialog id="day">
         <div><h2></h2><div class="menu"></div><div class="menu-rate">Menü<div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
@@ -434,7 +434,7 @@
                 ...options,
                 content: (el) => el.ariaLabel + (keys[el.id] ? ` (${keys[el.id]})` : ""),
             });
-            // Image search next to each dish name, in the month view and the day popup
+            // Image search next to the dish name in the photo popup
             delegate(document.body, { ...options, target: ".search", content: (el) => el.ariaLabel });
             // The menu's "Puanınız", while it shows a suggestion (gray stars). Delegated: the stars are rebuilt on each popup.
             delegate(document.getElementById("day"), {
@@ -632,6 +632,21 @@
         popup.addEventListener("close", () => popupImg.removeAttribute("src"));
 
         /**
+         * Google Images search for a dish: a magnifier button.
+         * @param {string} name
+         */
+        function searchLink(name) {
+            const search = document.createElement("a");
+            search.className = "search";
+            search.href = `https://www.google.com/search?udm=2&q=${encodeURIComponent(name)}`;
+            search.target = "_blank";
+            search.rel = "noopener";
+            search.ariaLabel = "Görsellerde ara";
+            search.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`;
+            return search;
+        }
+
+        /**
          * Shows a dish photo in the popup.
          * @param {string} name
          * @param {string} src
@@ -642,6 +657,7 @@
             popupImg.src = src;
             popupImg.alt = name;
             popup.querySelector("b").textContent = name;
+            popup.querySelector(".find").replaceChildren(searchLink(name));
             const by = [info.author, info.license].filter(Boolean).join(", ");
             const small = popup.querySelector("small");
             small.replaceChildren(by ? `Fotoğraf: ${by}` : "");
@@ -741,7 +757,7 @@
         });
 
         /**
-         * Dish photo (if there is one), and the name with an image search button.
+         * Dish photo (if there is one), and the name.
          * @param {string} name
          * @param {string} date the day it's served on
          */
@@ -767,16 +783,9 @@
                 });
                 item.append(link);
             }
-            const search = document.createElement("a");
-            search.className = "search";
-            search.href = `https://www.google.com/search?udm=2&q=${encodeURIComponent(name)}`;
-            search.target = "_blank";
-            search.rel = "noopener";
-            search.ariaLabel = "Görsellerde ara";
-            search.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`;
             const text = el("dish-text", Object.assign(document.createElement("span"), { textContent: name }));
             nameFit.observe(text);
-            const line = el("dish-name", text, search);
+            const line = el("dish-name", text);
             line.dataset.name = name;
             item.append(line);
             return item;
