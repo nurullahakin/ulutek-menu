@@ -252,7 +252,7 @@
         .name-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
         .name-line .avg { align-self: center; flex-shrink: 0; white-space: nowrap; }
         .avg svg { width: 18px; height: 18px; color: #f5a524; }
-        .avg.none svg { color: var(--muted); opacity: 0.4; }
+        .avg.none svg { color: light-dark(color-mix(in srgb, var(--muted) 45%, transparent), color-mix(in srgb, var(--muted) 85%, transparent)); }
         .avg small { color: var(--muted); }
         .yours { margin-right: 2px; color: var(--muted); }
         /* Text with a tooltip: dotted underline. "Puanınız" has one only while showing a suggestion. */
@@ -322,9 +322,9 @@
         /* The menu's average, top right, mirroring the day number */
         .day-avg {
             padding: 0 6px;
-            border: 1px solid var(--line);
+            border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
             border-radius: 6px;
-            background: var(--card);
+            background: color-mix(in srgb, var(--card) 70%, transparent);
             font-size: 13px;
             line-height: 22px;
         }
