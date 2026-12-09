@@ -120,7 +120,7 @@
         }
         .day {
             display: grid;
-            grid-row: span 4;
+            grid-row: span 5; /* day number and rating, soup, mains, side, dessert */
             grid-template-rows: subgrid;
             grid-template-columns: minmax(0, 1fr); /* long names scroll instead of widening the card */
             position: relative;
@@ -264,41 +264,38 @@
         }
         .search:hover { color: var(--accent); }
         .search svg { width: 14px; height: 14px; }
-        .num {
-            position: absolute;
-            top: -16px;
-            left: 10px;
-            min-width: 24px;
-            padding: 0 6px;
-            text-align: center;
-            border: 1px solid var(--line);
-            border-radius: 6px;
-            background: var(--card);
-            box-shadow: var(--shadow);
-            color: var(--text);
-            font-size: 16px;
-            font-weight: 500;
-            line-height: 22px;
+        /* The card's top row: day number (left) and menu rating (right). With a menu, clicking it opens the day popup. */
+        .day-head {
+            grid-area: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-align: left;
         }
-        button.num { font-family: inherit; cursor: pointer; }
+        button.day-head { margin-inline: -6px; padding: 2px 6px; border-radius: 6px; cursor: pointer; transition: background-color 0.15s; }
+        button.day-head:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+        .num { font-size: 16px; font-weight: 500; line-height: 24px; }
+        button.day-head:hover .num { color: var(--accent); }
         /* The menu's average, top right, mirroring the day number */
         .day-avg {
-            position: absolute;
-            top: -16px;
-            right: 10px;
             padding: 0 6px;
             border: 1px solid var(--line);
             border-radius: 6px;
             background: var(--card);
-            box-shadow: var(--shadow);
             font-size: 13px;
             line-height: 22px;
         }
         .day-avg svg { width: 15px; height: 15px; }
         .avg.suggest, .avg.suggest svg { color: var(--muted); }
         .day-avg.suggest span { text-decoration: underline dotted; text-underline-offset: 3px; } /* has a tooltip */
-        button.num:hover { border-color: var(--accent); }
-        .today .num { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .today .num { color: var(--accent); }
         .today .sec, .today .mains > div { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
         ul { margin: 0; padding: 0; list-style: none; }
         li { padding: 2px 0; }
@@ -839,13 +836,15 @@
                         cell.classList.add("past");
                     }
                     const parts = info && !info.off ? sections(info.items) : null;
-                    const num = document.createElement(parts ? "button" : "div");
-                    num.className = "num";
-                    num.append(String(d.getDate()), Object.assign(document.createElement("span"), { className: "dname", textContent: DOW[dow - 1] }));
+                    const head = document.createElement(parts ? "button" : "div");
+                    head.className = "day-head";
+                    const num = Object.assign(document.createElement("span"), { className: "num", textContent: String(d.getDate()) });
+                    num.append(Object.assign(document.createElement("span"), { className: "dname", textContent: DOW[dow - 1] }));
+                    head.append(num);
                     if (parts) {
                         const date = new Date(d);
-                        num.type = "button";
-                        num.addEventListener("click", () => showDay(date, parts));
+                        head.type = "button";
+                        head.addEventListener("click", () => showDay(date, parts));
                     }
                     if (parts) {
                         cell.append(...menuRows(parts, key));
@@ -865,13 +864,13 @@
                         }));
                         cell.append(el("sec", ul), el("sec"), el("sec"), el("sec"));
                     }
-                    cell.append(num);
+                    cell.append(head);
                     if (parts && key <= today) {
                         const avg = avgBadge(key, "menu");
                         avg.classList.add("day-avg");
                         avg.dataset.suggest = "1";
                         paintAvg(avg);
-                        cell.append(avg);
+                        head.append(avg);
                     }
                     week.append(cell);
                 }
