@@ -122,6 +122,7 @@
             display: grid;
             grid-row: span 4;
             grid-template-rows: subgrid;
+            grid-template-columns: minmax(0, 1fr); /* long names scroll instead of widening the card */
             position: relative;
             padding: 0 12px;
             border: 1px solid var(--line);
@@ -144,7 +145,7 @@
         .sec { padding: 8px 0; }
         .sec + .sec { border-top: 1px solid var(--line); }
         .sec:empty { padding: 0; border-top: 0; }
-        .mains { display: grid; grid-template-columns: 1fr 1fr; }
+        .mains { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .mains > div:first-child { padding-right: 10px; }
         .mains > div + div { padding-left: 10px; border-left: 1px solid var(--line); }
         .photo { display: block; overflow: hidden; border-radius: 6px; }
@@ -239,18 +240,29 @@
         .stars button:hover ~ button { color: color-mix(in srgb, var(--muted) 35%, transparent); }
         .stars button:hover svg { transform: scale(1.15); }
         #day .photo img { height: 180px; max-height: none; object-fit: cover; }
-        /* Image search for a dish: a magnifier after its name, with a generous hit area */
+        /* A dish's name on one line, scrolling back and forth when it doesn't fit; the image search stays at the right */
+        .dish-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+        .name-line > .dish-name { flex: 1; }
+        .dish-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+        .dish-text > span { display: inline-block; }
+        /* Long ones: soft edges; the 6px padding keeps the text clear of them at both ends */
+        .dish-text.long { margin-inline: -6px; mask-image: linear-gradient(to right, transparent, #000 6px, #000 calc(100% - 6px), transparent); }
+        .dish-text.long > span { padding-inline: 6px; animation: marquee var(--duration) ease-in-out infinite alternate; }
+        @keyframes marquee {
+            0%, 15% { transform: translateX(0); }
+            85%, 100% { transform: translateX(var(--shift)); }
+        }
+        /* Image search: a magnifier with a generous hit area */
         .search {
-            display: inline-grid;
+            display: grid;
             place-items: center;
-            margin: -6px -6px -6px 0;
+            flex-shrink: 0;
+            margin: -6px;
             padding: 6px;
-            vertical-align: middle;
             color: color-mix(in srgb, var(--muted) 50%, transparent);
         }
         .search:hover { color: var(--accent); }
         .search svg { width: 14px; height: 14px; }
-        .nowrap { white-space: nowrap; }
         .num {
             position: absolute;
             top: -16px;
@@ -712,6 +724,20 @@
                 .replace(/^-|-$/g, "");
         }
 
+        // Names too long for their space scroll back and forth; checked again whenever their space changes
+        const nameFit = new ResizeObserver((entries) => {
+            for (const { target } of entries) {
+                if (!target.isConnected) {
+                    nameFit.unobserve(target);
+                    continue;
+                }
+                const over = target.firstElementChild.offsetWidth - target.clientWidth;
+                target.classList.toggle("long", over > 0);
+                target.style.setProperty("--shift", `${-over}px`);
+                target.style.setProperty("--duration", `${2 + over / 15}s`);
+            }
+        });
+
         /**
          * Dish photo (if there is one), and the name with an image search button.
          * @param {string} name
@@ -746,11 +772,9 @@
             search.rel = "noopener";
             search.ariaLabel = "Görsellerde ara";
             search.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`;
-            // The last word and the magnifier stay together, so it never wraps onto a line of its own
-            const cut = name.lastIndexOf(" ") + 1;
-            const tail = Object.assign(document.createElement("span"), { className: "nowrap", textContent: name.slice(cut) });
-            tail.append(search);
-            const line = el("dish-name", name.slice(0, cut), tail);
+            const text = el("dish-text", Object.assign(document.createElement("span"), { textContent: name }));
+            nameFit.observe(text);
+            const line = el("dish-name", text, search);
             line.dataset.name = name;
             item.append(line);
             return item;
