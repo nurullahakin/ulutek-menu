@@ -548,7 +548,7 @@
             return div;
         }
 
-        // Ratings, for now kept in this browser only: { "2026-12-08": { "nohut": 4, "menu": 3 } }
+        // Your ratings, kept in this browser and copied to the backend: { "2026-12-08": { "nohut": 4, "menu": 3 } }
         const RATINGS_KEY = "ulutek-menu.ratings";
         /** @type {Record<string, Record<string, number>>} */
         let ratings = {};
@@ -558,16 +558,32 @@
             // unreadable; start empty, and don't overwrite it until a rating is given
         }
 
+        // Everyone's totals from the backend, and your own ratings as they were in them:
+        // your current rating replaces that one, so a change shows at once without loading the totals again
+        /** @type {Record<string, Record<string, { sum: number, count: number }>>} */
+        let totals = {};
+        /** @type {Record<string, Record<string, number>>} */
+        let mineInTotals = {};
+
         /**
-         * Everyone's average for an item on a day. For now only this browser's ratings exist,
-         * so it's your own rating, counted once; the backend will supply the real numbers.
+         * Everyone's average for an item on a day, your current rating included.
          * @param {string} date
          * @param {string} item
          * @returns {{ avg: number, count: number }}
          */
         function average(date, item) {
-            const mine = ratings[date]?.[item];
-            return mine ? { avg: mine, count: 1 } : { avg: 0, count: 0 };
+            let { sum, count } = totals[date]?.[item] || { sum: 0, count: 0 };
+            const before = mineInTotals[date]?.[item];
+            const now = ratings[date]?.[item];
+            if (before) {
+                sum -= before;
+                count--;
+            }
+            if (now) {
+                sum += now;
+                count++;
+            }
+            return count ? { avg: sum / count, count } : { avg: 0, count: 0 };
         }
 
         /**
@@ -627,6 +643,98 @@
             updateClearButton();
         }
 
+        // Backend (Supabase): an anonymous session per browser, no login. The keys below are public by design;
+        // the database's own rules decide who can change what (see supabase.sql).
+        const SUPABASE_URL = "https://raaxxbjwzagczwggsghh.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_oA2pIxcCrMAFyC7OmuNmQQ_DrrArEqC";
+        /** @type {Promise<any>} the signed-in client; rejects when the backend can't be reached */
+        const backend = (async () => {
+            const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+            const client = createClient(SUPABASE_URL, SUPABASE_KEY);
+            const { data } = await client.auth.getSession();
+            if (!data.session) {
+                const { error } = await client.auth.signInAnonymously();
+                if (error) {
+                    throw error;
+                }
+            }
+            return client;
+        })();
+
+        /**
+         * Copies one rating of yours to the backend; no stars removes it. On failure it stays in this browser
+         * and is sent again on the next visit.
+         * @param {string} date
+         * @param {string} item
+         * @param {number | undefined} value
+         */
+        async function saveRating(date, item, value) {
+            try {
+                const client = await backend;
+                const { error } = value
+                    ? await client.from("ratings").upsert({ date, item, stars: value, updated_at: new Date().toISOString() })
+                    : await client.from("ratings").delete().match({ date, item });
+                if (error) {
+                    throw error;
+                }
+            } catch (e) {
+                console.warn("Rating not saved", e);
+            }
+        }
+
+        /**
+         * On load: brings the backend in line with this browser (this browser wins), then fetches everyone's totals.
+         * Without the backend, averages are just your own ratings.
+         */
+        async function syncRatings() {
+            const client = await backend;
+            /** Your ratings as the backend has them. */
+            const fetchMine = async () => {
+                const { data: rows, error } = await client.from("ratings").select("date, item, stars");
+                if (error) {
+                    throw error;
+                }
+                /** @type {Record<string, Record<string, number>>} */
+                const mine = {};
+                for (const { date, item, stars } of rows) {
+                    (mine[date] ||= {})[item] = stars;
+                }
+                return mine;
+            };
+            const stored = await fetchMine();
+            const writes = [];
+            for (const [date, items] of Object.entries(ratings)) {
+                for (const [item, value] of Object.entries(items)) {
+                    if (stored[date]?.[item] !== value) {
+                        writes.push(saveRating(date, item, value));
+                    }
+                }
+            }
+            for (const [date, items] of Object.entries(stored)) {
+                for (const item of Object.keys(items)) {
+                    if (!ratings[date]?.[item]) {
+                        writes.push(saveRating(date, item, undefined));
+                    }
+                }
+            }
+            await Promise.all(writes);
+            const [mine, { data: sums, error: sumsError }] = await Promise.all([
+                writes.length ? fetchMine() : stored,
+                client.from("rating_stats").select("date, item, count, sum"),
+            ]);
+            if (sumsError) {
+                throw sumsError;
+            }
+            /** @type {typeof totals} */
+            const next = {};
+            for (const { date, item, count, sum } of sums) {
+                (next[date] ||= {})[item] = { sum, count };
+            }
+            totals = next;
+            mineInTotals = mine;
+            ratingsChanged();
+        }
+
         /**
          * 1 to 5 stars for an item on a day, with the average before them. Clicking the current rating clears it.
          * @param {string} date "2026-12-08"
@@ -658,6 +766,7 @@
                         day[item] = n;
                     }
                     ratingsChanged();
+                    saveRating(date, item, day[item]);
                 });
                 box.append(b);
             }
@@ -766,8 +875,11 @@
         }
         clearButton.addEventListener("click", () => {
             if (confirm("Bu menüdeki tüm puanlarınız silinsin mi?")) {
-                delete ratings[dayPopup.dataset.date];
+                const date = dayPopup.dataset.date;
+                const items = Object.keys(ratings[date] || {});
+                delete ratings[date];
                 ratingsChanged();
+                items.forEach((item) => saveRating(date, item, undefined));
             }
         });
 
@@ -962,6 +1074,7 @@
             document.getElementById("photo-authors").textContent = `Fotoğraflar: ${authors.join(", ")}`;
         }
         render();
+        syncRatings().catch((e) => console.warn("Ratings backend unavailable", e));
 
         // Bring today's menu into view on every load (not the browser's remembered position), unless it's already fully visible
         history.scrollRestoration = "manual";
