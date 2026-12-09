@@ -356,6 +356,16 @@
             header button { width: 36px; height: 36px; }
             h1 { font-size: 17px; }
         }
+        /* Narrow phones: the menu's rating row tighter, so it stays on one line */
+        @media (max-width: 500px) { .menu-rate .label { display: none; } }
+        @media (max-width: 450px) {
+            #day > div { padding-inline: 14px; }
+            .menu-rate { gap: 6px; }
+            .menu-rate .rating .avg { padding-right: 8px; margin-right: 8px; }
+            .menu-rate .stars button { padding: 3px; }
+            .menu-rate .stars svg { width: 22px; height: 22px; }
+            .menu-rate .clear-ratings { width: 30px; margin-left: 0; }
+        }
         /* Phones in landscape, small tablets: two days side by side */
         @media (min-width: 641px) and (max-width: 1024px) {
             .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
@@ -396,7 +406,7 @@
     </dialog>
     <dialog id="day">
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <div><h2 tabindex="-1" autofocus></h2><div class="menu"></div><div class="menu-rate">Menü<div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
+        <div><h2 tabindex="-1" autofocus></h2><div class="menu"></div><div class="menu-rate"><span class="label">Menü</span><div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
     </dialog>
     <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors"></div></footer>
 
