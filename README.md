@@ -5,9 +5,9 @@ The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste), easier to 
 **[Open it →](https://nurullahakin.github.io/ulutek-menu/)**
 
 - Month view, weekdays side by side; opens on today's menu
-- Dish photos; click one to enlarge, or a dish name to search for it
-- Click a day's number to see that day's menu up close
-- Rate each dish and each day's menu, 1 to 5 stars; see the averages (kept in your browser for now)
+- Dish photos; click one to enlarge it, with a link to search for the dish
+- Click a day's top row to see that day's menu up close
+- Rate each dish and each day's menu, 1 to 5 stars, and see everyone's averages. No login.
 - Past weeks are kept, so you can look back
 - Light and dark mode; photos can be hidden
 - Works on phones, and installs as an app
@@ -33,6 +33,16 @@ npx http-server .
 ```
 
 `ref/` holds a saved copy of the source page and a screenshot of it, in case the site changes.
+
+## Ratings
+
+Ratings are stored in [Supabase](https://supabase.com) (free plan). Each browser gets an anonymous session, so nobody logs in. Your ratings are also kept in your browser, so the page works without the backend.
+
+To use your own Supabase project:
+
+1. Create a project, and turn on **Anonymous sign-ins** under Authentication.
+2. Run [`supabase.sql`](supabase.sql) in the SQL editor.
+3. Put the project URL and publishable key in `index.html` (`SUPABASE_URL`, `SUPABASE_KEY`). Both are public by design.
 
 ## Photos
 
