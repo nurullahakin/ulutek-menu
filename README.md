@@ -7,6 +7,7 @@ The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste), easier to 
 - Month view, weekdays side by side; opens on today's menu
 - Dish photos; click one to enlarge, or a dish name to search for it
 - Click a day's number to see that day's menu up close
+- Rate each dish and each day's menu, 1 to 5 stars; see the averages (kept in your browser for now)
 - Past weeks are kept, so you can look back
 - Light and dark mode; photos can be hidden
 - Works on phones, and installs as an app
