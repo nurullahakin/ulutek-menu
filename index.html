@@ -484,6 +484,21 @@
                 ...options,
                 content: (el) => el.ariaLabel + ((keys[el.id] || el.dataset.key) ? ` (${keys[el.id] || el.dataset.key})` : ""),
             });
+            // Star names; on touch, shown briefly after a tap
+            let touched = false;
+            addEventListener("pointerdown", (e) => (touched = e.pointerType === "touch"), { capture: true });
+            delegate(document.body, {
+                ...options,
+                target: ".stars button",
+                touch: true,
+                delay: [300, 0],
+                content: (el) => el.dataset.name,
+                onShown: (tip) => {
+                    if (touched) {
+                        setTimeout(() => tip.hide(), 1500);
+                    }
+                },
+            });
             // Image search next to the dish name in the photo popup
             delegate(document.body, { ...options, target: ".search", content: (el) => el.ariaLabel });
             // The menu's "Puanınız", while it shows a suggestion (gray stars). Delegated: the stars are rebuilt on each popup.
@@ -628,6 +643,7 @@
             return day;
         }
 
+        const STAR_NAMES = ["Bir daha yemem", "Zor bitirdim", "İdare eder", "Güzeldi", "Yine olsa yine yerim"];
         const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>';
 
         /**
@@ -780,7 +796,8 @@
             for (let n = 1; n <= 5; n++) {
                 const b = document.createElement("button");
                 b.type = "button";
-                b.ariaLabel = `${n} yıldız`;
+                b.ariaLabel = `${n} yıldız: ${STAR_NAMES[n - 1]}`;
+                b.dataset.name = STAR_NAMES[n - 1];
                 b.innerHTML = STAR;
                 b.addEventListener("click", () => {
                     const day = (ratings[date] ||= {});
