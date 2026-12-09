@@ -574,7 +574,7 @@
         function average(date, item) {
             let { sum, count } = totals[date]?.[item] || { sum: 0, count: 0 };
             const before = mineInTotals[date]?.[item];
-            const now = ratings[date]?.[item];
+            const now = counted(date)[item];
             if (before) {
                 sum -= before;
                 count--;
@@ -602,6 +602,19 @@
         function myDishAverage(date) {
             const mine = (data.days[date]?.items || []).map((name) => ratings[date]?.[slug(name)]).filter(Boolean);
             return mine.length ? mine.reduce((a, b) => a + b, 0) / mine.length : 0;
+        }
+
+        /**
+         * Your ratings for a day as they count for everyone: a menu you didn't rate counts as your dish average.
+         * @param {string} date
+         * @returns {Record<string, number>}
+         */
+        function counted(date) {
+            const day = { ...ratings[date] };
+            if (!day.menu && suggestedMenu(date)) {
+                day.menu = suggestedMenu(date);
+            }
+            return day;
         }
 
         const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>';
@@ -703,8 +716,8 @@
             };
             const stored = await fetchMine();
             const writes = [];
-            for (const [date, items] of Object.entries(ratings)) {
-                for (const [item, value] of Object.entries(items)) {
+            for (const date of Object.keys(ratings)) {
+                for (const [item, value] of Object.entries(counted(date))) {
                     if (stored[date]?.[item] !== value) {
                         writes.push(saveRating(date, item, value));
                     }
@@ -712,7 +725,7 @@
             }
             for (const [date, items] of Object.entries(stored)) {
                 for (const item of Object.keys(items)) {
-                    if (!ratings[date]?.[item]) {
+                    if (!counted(date)[item]) {
                         writes.push(saveRating(date, item, undefined));
                     }
                 }
@@ -766,7 +779,10 @@
                         day[item] = n;
                     }
                     ratingsChanged();
-                    saveRating(date, item, day[item]);
+                    saveRating(date, item, counted(date)[item]);
+                    if (item !== "menu") {
+                        saveRating(date, "menu", counted(date).menu); // a menu you didn't rate follows your dish average
+                    }
                 });
                 box.append(b);
             }
@@ -876,7 +892,7 @@
         clearButton.addEventListener("click", () => {
             if (confirm("Bu menüdeki tüm puanlarınız silinsin mi?")) {
                 const date = dayPopup.dataset.date;
-                const items = Object.keys(ratings[date] || {});
+                const items = Object.keys(counted(date));
                 delete ratings[date];
                 ratingsChanged();
                 items.forEach((item) => saveRating(date, item, undefined));
