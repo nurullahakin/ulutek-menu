@@ -762,25 +762,23 @@
         function dish(name, date) {
             const key = slug(name);
             const info = dishes[key];
-            const item = el(info ? "dish-item has-photo" : "dish-item");
-            if (info) {
-                const src = `img/${key}.jpg`;
-                const link = document.createElement("a");
-                link.className = "photo";
-                link.href = src;
-                link.target = "_blank";
-                link.rel = "noopener";
-                const img = document.createElement("img");
-                img.src = src;
-                img.alt = name;
-                img.loading = "lazy";
-                link.append(img);
-                link.addEventListener("click", (e) => {
-                    e.preventDefault();
-                    showPhoto(name, src, info, date);
-                });
-                item.append(link);
-            }
+            const item = el("dish-item has-photo");
+            const src = info ? `img/${key}.jpg` : "img/empty-plate-on-table.jpg";
+            const link = document.createElement("a");
+            link.className = "photo";
+            link.href = src;
+            link.target = "_blank";
+            link.rel = "noopener";
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = name;
+            img.loading = "lazy";
+            link.append(img);
+            link.addEventListener("click", (e) => {
+                e.preventDefault();
+                showPhoto(name, src, info || {}, date);
+            });
+            item.append(link);
             const text = el("dish-text", Object.assign(document.createElement("span"), { textContent: name }));
             nameFit.observe(text);
             const line = el("dish-name", text);
