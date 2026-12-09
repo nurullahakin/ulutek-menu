@@ -173,6 +173,7 @@
             color: var(--text);
             box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
         }
+        dialog [autofocus] { outline: none; } /* takes the focus on open, so no button gets it (and its tooltip) */
         dialog::backdrop { background: rgba(16, 24, 40, 0.6); }
         dialog img { display: block; width: 100%; max-height: 75vh; object-fit: contain; background: var(--bg); }
         .caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; }
@@ -367,11 +368,11 @@
     </header>
     <main class="grid" id="grid"></main>
     <dialog id="popup">
-        <img alt="">
+        <img alt="" tabindex="-1" autofocus>
         <div class="caption"><p><b></b><span class="find"></span><br><small></small></p><div class="rate"></div></div>
     </dialog>
     <dialog id="day">
-        <div><h2></h2><div class="menu"></div><div class="menu-rate">Menü<div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
+        <div><h2 tabindex="-1" autofocus></h2><div class="menu"></div><div class="menu-rate">Menü<div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
     </dialog>
     <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors"></div></footer>
 
