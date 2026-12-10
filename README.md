@@ -38,6 +38,8 @@ npx http-server .
 
 Ratings are stored in [Supabase](https://supabase.com) (free plan). Each browser gets an anonymous session, so nobody logs in. Your ratings are also kept in your browser, so the page works without the backend.
 
+Each rating row also records the device it came from: IP address, browser (user agent), platform, phone or not, installed app or not, screen size, language, time zone, CPU cores and memory. It's there to spot duplicate votes and to compare ratings by device. Everything is in the one `ratings` table, so a CSV export takes it all.
+
 To use your own Supabase project:
 
 1. Create a project, and turn on **Anonymous sign-ins** under Authentication.

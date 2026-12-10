@@ -701,6 +701,19 @@
             return client;
         })();
 
+        /** The device a rating is given from, stored with it. The server adds the time and IP address. */
+        const device = {
+            user_agent: navigator.userAgent,
+            platform: navigator.userAgentData?.platform || navigator.platform,
+            mobile: navigator.userAgentData?.mobile ?? /Mobi|Android/.test(navigator.userAgent),
+            app: matchMedia("(display-mode: standalone)").matches,
+            screen: `${screen.width}x${screen.height}@${Math.round(devicePixelRatio * 100) / 100}`,
+            language: navigator.language,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            cores: navigator.hardwareConcurrency || null,
+            memory: navigator.deviceMemory || null,
+        };
+
         /**
          * Copies one rating of yours to the backend; no stars removes it. On failure it stays in this browser
          * and is sent again on the next visit.
@@ -712,7 +725,7 @@
             try {
                 const client = await backend;
                 const { error } = value
-                    ? await client.from("ratings").upsert({ date, item, stars: value, updated_at: new Date().toISOString() })
+                    ? await client.from("ratings").upsert({ date, item, stars: value, ...device })
                     : await client.from("ratings").delete().match({ date, item });
                 if (error) {
                     throw error;
