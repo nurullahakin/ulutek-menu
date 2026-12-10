@@ -38,16 +38,23 @@ create trigger ratings_stamp before insert or update on public.ratings
 
 alter table public.ratings enable row level security;
 
--- You see and change only your own ratings; only today (Turkey time) and past days can be rated
+-- Whether a day's ratings can still be changed. The page allows today's menu and the previous one;
+-- the database doesn't know the menu, so it allows the last 10 days (Turkey time): enough for a long holiday
+create function public.ratings_open(day date) returns boolean
+language sql stable set search_path = '' as $$
+    select day between (now() at time zone 'Europe/Istanbul')::date - 10 and (now() at time zone 'Europe/Istanbul')::date;
+$$;
+
+-- You see only your own ratings, and add, change or remove them only while the day is open
 create policy "read own" on public.ratings for select to authenticated
     using (user_id = auth.uid());
 create policy "add own" on public.ratings for insert to authenticated
-    with check (user_id = auth.uid() and date <= (now() at time zone 'Europe/Istanbul')::date);
+    with check (user_id = auth.uid() and public.ratings_open(date));
 create policy "change own" on public.ratings for update to authenticated
-    using (user_id = auth.uid())
-    with check (user_id = auth.uid() and date <= (now() at time zone 'Europe/Istanbul')::date);
+    using (user_id = auth.uid() and public.ratings_open(date))
+    with check (user_id = auth.uid() and public.ratings_open(date));
 create policy "remove own" on public.ratings for delete to authenticated
-    using (user_id = auth.uid());
+    using (user_id = auth.uid() and public.ratings_open(date));
 
 grant select, insert, update, delete on public.ratings to authenticated;
 

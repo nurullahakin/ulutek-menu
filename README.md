@@ -8,6 +8,7 @@ The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste), easier to 
 - Dish photos; click one to enlarge it, with a link to search for the dish
 - Click a day's top row to see that day's menu up close
 - Rate each dish and each day's menu, 1 to 5 stars, and see everyone's averages. No login.
+  Open for today's menu and the previous one (Friday's on a Monday); after that, ratings are final.
 - Past weeks are kept, so you can look back
 - Light and dark mode; photos can be hidden
 - Works on phones, and installs as an app
@@ -37,6 +38,10 @@ npx http-server .
 ## Ratings
 
 Ratings are stored in [Supabase](https://supabase.com) (free plan). Each browser gets an anonymous session, so nobody logs in. Your ratings are also kept in your browser, so the page works without the backend.
+
+A menu you didn't rate yourself counts as the average of your ratings for its dishes.
+
+Only today's menu and the previous one can be rated or changed. The database itself refuses changes older than 10 days, as a safety net; it doesn't know which days had a menu.
 
 Each rating row also records the device it came from: IP address, browser (user agent), platform, phone or not, installed app or not, screen size, language, time zone, CPU cores and memory. It's there to spot duplicate votes and to compare ratings by device. Everything is in the one `ratings` table, so a CSV export takes it all.
 

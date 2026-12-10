@@ -534,6 +534,14 @@
         const data = await (await fetch("menu.json", { cache: "no-cache" })).json();
         // ?today=2026-12-16 pretends it's that day, for testing
         const today = new URLSearchParams(location.search).get("today") || iso(new Date());
+        // The last menu before today: Friday's on a Monday, the one before a holiday after it
+        const previousMenu = Object.keys(data.days).filter((d) => d < today && !data.days[d].off && data.days[d].items?.length).sort().at(-1);
+        /**
+         * Only today's menu and the previous one can be rated or changed. The backend only knows days, not menus:
+         * it refuses anything older than 10 days.
+         * @param {string} date
+         */
+        const canRate = (date) => date === today || date === previousMenu;
 
         /**
          * Dishes that have a photo (img/<key>.jpg), keyed by slug(name). Every field is optional.
@@ -756,14 +764,15 @@
             };
             const stored = await fetchMine();
             const writes = [];
-            for (const date of Object.keys(ratings)) {
+            // Only days that can still be changed; older ones stay as the backend has them
+            for (const date of Object.keys(ratings).filter(canRate)) {
                 for (const [item, value] of Object.entries(counted(date))) {
                     if (stored[date]?.[item] !== value) {
                         writes.push(saveRating(date, item, value));
                     }
                 }
             }
-            for (const [date, items] of Object.entries(stored)) {
+            for (const [date, items] of Object.entries(stored).filter(([date]) => canRate(date))) {
                 for (const item of Object.keys(items)) {
                     if (!counted(date)[item]) {
                         writes.push(saveRating(date, item, undefined));
@@ -879,8 +888,9 @@
             if (info.source) {
                 small.append(by ? " · " : "", Object.assign(document.createElement("a"), { href: info.source, target: "_blank", rel: "noopener", textContent: "Kaynak" }));
             }
-            // Only today and past days can be rated
-            popup.querySelector(".rate").replaceChildren(...(date <= today ? [stars(date, slug(name))] : []));
+            // Today and yesterday can be rated; other past days just show the average
+            const key = slug(name);
+            popup.querySelector(".rate").replaceChildren(...(canRate(date) ? [stars(date, key)] : date <= today ? [avgBadge(date, key)] : []));
             popup.showModal();
             markWrap();
         }
@@ -916,10 +926,10 @@
                     line.append(name, avgBadge(key, slug(name.dataset.name)));
                 }
             }
-            // Only today and past days can be rated
+            // Today and yesterday can be rated; other past days just show the average
             const rate = dayPopup.querySelector(".menu-rate");
             rate.hidden = key > today;
-            rate.querySelector(".rate").replaceChildren(...(key > today ? [] : [stars(key, "menu")]));
+            rate.querySelector(".rate").replaceChildren(...(canRate(key) ? [stars(key, "menu")] : key <= today ? [avgBadge(key, "menu")] : []));
             dayPopup.dataset.date = key;
             updateClearButton();
             dayPopup.showModal();
@@ -928,7 +938,8 @@
         // Clears your menu and dish ratings for the day in the popup; only shown when there are some
         const clearButton = dayPopup.querySelector(".clear-ratings");
         function updateClearButton() {
-            clearButton.classList.toggle("off", !Object.keys(ratings[dayPopup.dataset.date] || {}).length);
+            const date = dayPopup.dataset.date;
+            clearButton.classList.toggle("off", !canRate(date) || !Object.keys(ratings[date] || {}).length);
         }
         clearButton.addEventListener("click", () => {
             if (confirm("Bu menüdeki tüm puanlarınız silinsin mi?")) {
