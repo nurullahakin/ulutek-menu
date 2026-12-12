@@ -53,19 +53,14 @@ To use your own Supabase project:
 
 ## Photos
 
-Dishes with a photo are listed in `dishes.json`; the photo is `img/<key>.jpg`.
+A dish's photo is `img/dishes/<key>.jpg`; dishes without one show an empty plate.
 
 To add or replace a dish's photo:
 
 1. Find its key: the name lowercased, `ç ğ ı ö ş ü` → `c g i o s u`, spaces → `-`.
    `Kıymalı Bamya` → `kiymali-bamya`
-2. Save the photo as `img/kiymali-bamya.jpg`, about 1000px wide.
-3. Add the dish to `dishes.json`. Without this the photo won't show.
-   ```json
-   "kiymali-bamya": { "author": "ChatGPT" },
-   ```
-   Every field is optional (`{}` is fine). The photo popup shows `author`, `license` and a `source` link when given.
-4. Reload the page with Ctrl+F5.
+2. Save the photo as `img/dishes/kiymali-bamya.jpg`, about 1000px wide.
+3. Reload the page with Ctrl+F5.
 
 ## Screenshot
 

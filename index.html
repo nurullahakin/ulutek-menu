@@ -346,7 +346,7 @@
             font-size: 12px;
         }
         footer a { color: inherit; }
-        #photo-authors:not(:empty) { margin-top: 4px; }
+        #photo-authors { margin-top: 4px; }
         @media (max-width: 1024px) {
             :root { --pad: 16px; }
             header { display: flex; padding-bottom: 12px; }
@@ -416,13 +416,13 @@
     <dialog id="popup">
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <img alt="" tabindex="-1" autofocus>
-        <div class="caption"><p><b></b><span class="find"></span><br><small></small></p><div class="rate"></div></div>
+        <div class="caption"><p><b></b><span class="find"></span></p><div class="rate"></div></div>
     </dialog>
     <dialog id="day">
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div><h2 tabindex="-1" autofocus></h2><div class="menu"></div><div class="menu-rate"><span class="label">Menü</span><div class="rate"></div><button type="button" class="clear-ratings" aria-label="Bu menüdeki puanlarımı temizle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div></div>
     </dialog>
-    <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors"></div></footer>
+    <footer>Kaynak: <a href="https://ulutek.com.tr/yemek-liste">ulutek.com.tr/yemek-liste</a> · <span id="updated"></span> · <a href="https://github.com/nurullahakin/ulutek-menu">GitHub</a><div id="photo-authors">Fotoğraflar: ChatGPT</div></footer>
 
     <script type="module">
         document.getElementById("reload").addEventListener("click", () => location.reload());
@@ -543,17 +543,11 @@
          */
         const canRate = (date) => date === today || date === previousMenu;
 
-        /**
-         * Dishes that have a photo (img/<key>.jpg), keyed by slug(name). Every field is optional.
-         * @typedef {{ author?: string, license?: string, source?: string }} Dish
-         * @type {Record<string, Dish>}
-         */
-        let dishes = {};
-        try {
-            dishes = await (await fetch("dishes.json", { cache: "no-cache" })).json();
-        } catch {
-            // no photos
-        }
+        // Dish photos are img/dishes/<key>.jpg; a dish without one gets the empty plate.
+        // Keys found missing are remembered, so the month's later redraws don't ask again.
+        const PLACEHOLDER = "img/empty-plate-on-table.jpg";
+        /** @type {Set<string>} */
+        const noPhoto = new Set();
 
         // Months that have data, as "YYYY-MM"
         const months = [...new Set(Object.keys(data.days).map((d) => d.slice(0, 7)))].sort();
@@ -874,20 +868,13 @@
          * Shows a dish photo in the popup.
          * @param {string} name
          * @param {string} src
-         * @param {Dish} info
          * @param {string} date the day it was served on, for rating
          */
-        function showPhoto(name, src, info, date) {
+        function showPhoto(name, src, date) {
             popupImg.src = src;
             popupImg.alt = name;
             popup.querySelector("b").textContent = name;
             popup.querySelector(".find").replaceChildren(searchLink(name));
-            const by = [info.author, info.license].filter(Boolean).join(", ");
-            const small = popup.querySelector("small");
-            small.replaceChildren(by ? `Fotoğraf: ${by}` : "");
-            if (info.source) {
-                small.append(by ? " · " : "", Object.assign(document.createElement("a"), { href: info.source, target: "_blank", rel: "noopener", textContent: "Kaynak" }));
-            }
             // Today and yesterday can be rated; other past days just show the average
             const key = slug(name);
             popup.querySelector(".rate").replaceChildren(...(canRate(date) ? [stars(date, key)] : date <= today ? [avgBadge(date, key)] : []));
@@ -988,28 +975,36 @@
         });
 
         /**
-         * Dish photo (if there is one), and the name.
+         * Dish photo (the empty plate if there's none), and the name.
          * @param {string} name
          * @param {string} date the day it's served on
          */
         function dish(name, date) {
             const key = slug(name);
-            const info = dishes[key];
             const item = el("dish-item has-photo");
-            const src = info ? `img/${key}.jpg` : "img/empty-plate-on-table.jpg";
             const link = document.createElement("a");
             link.className = "photo";
-            link.href = src;
             link.target = "_blank";
             link.rel = "noopener";
             const img = document.createElement("img");
-            img.src = src;
             img.alt = name;
             img.loading = "lazy";
+            /** @param {string} src */
+            const use = (src) => {
+                img.src = src;
+                link.href = src;
+            };
+            img.addEventListener("error", () => {
+                if (link.getAttribute("href") !== PLACEHOLDER) {
+                    noPhoto.add(key);
+                    use(PLACEHOLDER);
+                }
+            });
+            use(noPhoto.has(key) ? PLACEHOLDER : `img/dishes/${key}.jpg`);
             link.append(img);
             link.addEventListener("click", (e) => {
                 e.preventDefault();
-                showPhoto(name, src, info || {}, date);
+                showPhoto(name, link.getAttribute("href"), date);
             });
             item.append(link);
             const text = el("dish-text", Object.assign(document.createElement("span"), { textContent: name }));
@@ -1136,10 +1131,6 @@
 
         if (data.updated) {
             document.getElementById("updated").textContent = `Güncelleme: ${new Date(data.updated).toLocaleString("tr-TR")}`;
-        }
-        const authors = [...new Set(Object.values(dishes).map((d) => d.author).filter(Boolean))];
-        if (authors.length) {
-            document.getElementById("photo-authors").textContent = `Fotoğraflar: ${authors.join(", ")}`;
         }
         render();
         syncRatings().catch((e) => console.warn("Ratings backend unavailable", e));
