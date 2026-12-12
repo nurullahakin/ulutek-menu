@@ -355,6 +355,9 @@
             backdrop-filter: blur(8px);
         }
         #stats h2 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+        /* What the order means, on hover or tap */
+        #stats .info { display: inline-grid; place-items: center; margin: -6px 0 -6px 2px; padding: 6px; vertical-align: middle; color: color-mix(in srgb, var(--muted) 80%, transparent); margin-top: -9px; }
+        #stats .info svg { width: 15px; height: 15px; }
         /* Collapse: each list shows only its first 5 */
         #stats .collapse {
             display: grid;
@@ -456,7 +459,7 @@
     </header>
     <main class="grid" id="grid"></main>
     <hr class="stats-rule">
-    <section id="stats"><h2>Yemekler<button type="button" class="collapse" aria-label="Daralt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="courses"></div></section>
+    <section id="stats"><h2><span>Yemekler<span class="info" tabindex="0" aria-label="Kaç gün çıktığına göre sıralı; aynı sayıda olanlar alfabetik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></span><button type="button" class="collapse" aria-label="Daralt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="courses"></div></section>
     <dialog id="popup">
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <img alt="" tabindex="-1" autofocus>
@@ -543,6 +546,8 @@
                     }
                 },
             });
+            // What the stats' order means; also on tap
+            tippy("#stats .info", { ...options, touch: true, delay: [200, 0], content: (el) => el.ariaLabel });
             // Image search next to the dish name in the photo popup
             delegate(document.body, { ...options, target: ".search", content: (el) => el.ariaLabel });
             // The menu's "Puanınız", while it shows a suggestion (gray stars). Delegated: the stars are rebuilt on each popup.
