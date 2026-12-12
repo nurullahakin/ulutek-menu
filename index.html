@@ -140,11 +140,12 @@
             transition: transform 0.2s, box-shadow 0.2s;
         }
         .day:not(.nodata):hover { transform: translateY(-2px); box-shadow: var(--lift-shadow); }
-        .day:not(.nodata):not(.today):hover { background: color-mix(in srgb, color-mix(in srgb, var(--accent-soft) 20%, var(--card)) 85%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+        .day:not(.nodata):not(.current):hover { background: color-mix(in srgb, color-mix(in srgb, var(--accent-soft) 20%, var(--card)) 85%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
         .day.other { visibility: hidden; }
         .day.past { opacity: 0.55; }
-        .day.today { scroll-margin-top: 200px; } /* below the header and weekday row, with room to breathe */
-        .day.today, .day.today:hover {
+        .day { scroll-margin-top: 200px; } /* scrolled to on load: below the header and weekday row, with room to breathe */
+        /* The menu that matters now: today's, or the next one when there's none today */
+        .day.current, .day.current:hover {
             background: color-mix(in srgb, var(--accent-soft) 85%, transparent);
             border-color: var(--accent);
             box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent), 0 8px 28px color-mix(in srgb, var(--accent) 30%, transparent);
@@ -332,7 +333,7 @@
         .avg.suggest, .avg.suggest svg { color: var(--muted); }
         .day-avg.suggest span { text-decoration: underline dotted; text-underline-offset: 3px; } /* has a tooltip */
         .today .num { color: var(--accent); }
-        .today .sec, .today .mains > div { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+        .current .sec, .current .mains > div { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
         ul { margin: 0; padding: 0; list-style: none; }
         li { padding: 2px 0; }
         .dname { display: none; }
@@ -404,7 +405,7 @@
             .day { grid-template-rows: none; }
             .dows, .day.other, .day.nodata { display: none; }
             .dname { display: inline; margin-left: 0.3em; }
-            .day.today { scroll-margin-top: 160px; }
+            .day { scroll-margin-top: 160px; }
         }
         /* Narrow phones: tighter header, so the month title stays on one line */
         @media (max-width: 420px) {
@@ -592,6 +593,8 @@
          * @param {string} date
          */
         const canRate = (date) => date === today || date === previousMenu;
+        // Highlighted and scrolled to: today's menu, or the next one (weekend, holiday)
+        const currentMenu = Object.keys(data.days).filter((d) => d >= today && !data.days[d].off && data.days[d].items?.length).sort()[0];
 
         // Dish photos are img/dishes/<key>.jpg; a dish without one gets the empty plate.
         // Keys found missing are remembered, so the month's later redraws don't ask again.
@@ -1109,6 +1112,9 @@
                     if (d.getMonth() !== month - 1) {
                         cell.classList.add("other");
                     }
+                    if (key === currentMenu) {
+                        cell.classList.add("current");
+                    }
                     if (key === today) {
                         cell.classList.add("today");
                     } else if (key < today) {
@@ -1226,13 +1232,13 @@
         render();
         syncRatings().catch((e) => console.warn("Ratings backend unavailable", e));
 
-        // Bring today's menu into view on every load (not the browser's remembered position), unless it's already fully visible
+        // Bring the current menu into view on every load (not the browser's remembered position), unless it's already fully visible
         history.scrollRestoration = "manual";
-        const todayCard = document.querySelector(".day.today");
-        if (todayCard) {
-            const { top, bottom } = todayCard.getBoundingClientRect();
-            if (top < parseFloat(getComputedStyle(todayCard).scrollMarginTop) || bottom > innerHeight) {
-                todayCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        const focusCard = grid.querySelector(".day.current");
+        if (focusCard) {
+            const { top, bottom } = focusCard.getBoundingClientRect();
+            if (top < parseFloat(getComputedStyle(focusCard).scrollMarginTop) || bottom > innerHeight) {
+                focusCard.scrollIntoView({ behavior: "smooth", block: "start" });
             }
         }
     </script>
