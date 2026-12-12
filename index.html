@@ -890,6 +890,9 @@
         }
         popupImg.addEventListener("load", markWrap);
         addEventListener("resize", markWrap);
+        // A click on the dish name selects it, ready to copy
+        const popupName = popup.querySelector("b");
+        popupName.addEventListener("click", () => getSelection()?.selectAllChildren(popupName));
         // Clear the photo on close, so the next one never briefly shows the previous
         popup.addEventListener("close", () => popupImg.removeAttribute("src"));
 
