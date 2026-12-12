@@ -338,6 +338,37 @@
         .dname { display: none; }
         .off .sec { color: var(--accent); font-style: italic; }
         .nodata .sec { color: var(--muted); }
+        /* Stats: every dish by how often it's been served; a line sets them apart from the month */
+        .stats-rule {
+            width: min(1400px, 100% - 2 * var(--pad));
+            margin: 48px auto 0;
+            border: 0;
+            border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+        }
+        #stats {
+            width: min(1400px, 100% - 2 * var(--pad));
+            margin: 48px auto 0;
+            padding: 16px 20px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: color-mix(in srgb, var(--card) 75%, transparent);
+            backdrop-filter: blur(8px);
+        }
+        #stats h2 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+        /* Fills down each column; rows and columns set from the width, see layoutStats() */
+        #stats ol {
+            display: grid;
+            grid-auto-flow: column;
+            grid-template-rows: repeat(var(--rows, 20), auto);
+            grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+            column-gap: 32px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        #stats li { display: flex; justify-content: space-between; gap: 12px; margin-inline: -6px; padding: 3px 6px; border-radius: 6px; transition: background-color 0.15s; }
+        #stats li:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+        #stats li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
         footer {
             margin: 40px 0 calc(2vh + 2rem);
             padding: 0 var(--pad);
@@ -413,6 +444,8 @@
         </div>
     </header>
     <main class="grid" id="grid"></main>
+    <hr class="stats-rule">
+    <section id="stats"><h2>Yemek tekrar sıklığı</h2><ol></ol></section>
     <dialog id="popup">
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <img alt="" tabindex="-1" autofocus>
@@ -1132,6 +1165,32 @@
         if (data.updated) {
             document.getElementById("updated").textContent = `Güncelleme: ${new Date(data.updated).toLocaleString("tr-TR")}`;
         }
+        // Stats: each dish once per day it was served, most frequent first
+        /** @type {Map<string, number>} */
+        const served = new Map();
+        for (const day of Object.values(data.days)) {
+            if (!day.off) {
+                for (const name of new Set(day.items || [])) {
+                    served.set(name, (served.get(name) || 0) + 1);
+                }
+            }
+        }
+        const statsList = document.querySelector("#stats ol");
+        statsList.append(...[...served]
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"))
+            .map(([name, count]) => {
+                const li = document.createElement("li");
+                li.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: String(count) }));
+                return li;
+            }));
+        /** Up to 4 columns of at least 220px; rows per column a multiple of 5, so the counts are easy to follow. */
+        function layoutStats() {
+            const cols = Math.min(4, Math.max(1, Math.floor((statsList.clientWidth + 32) / (220 + 32))));
+            const rows = Math.max(5, Math.ceil(Math.ceil(served.size / cols) / 5) * 5);
+            statsList.style.setProperty("--cols", String(cols));
+            statsList.style.setProperty("--rows", String(rows));
+        }
+        new ResizeObserver(layoutStats).observe(statsList);
         render();
         syncRatings().catch((e) => console.warn("Ratings backend unavailable", e));
 
