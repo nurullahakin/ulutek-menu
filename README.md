@@ -5,7 +5,7 @@ The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste), easier to 
 **[Open it →](https://nurullahakin.github.io/ulutek-menu/)**
 
 - Month view, weekdays side by side; opens on today's menu, or the next one on weekends and holidays
-- Dish photos; click one to enlarge it, step through the day's dishes with the arrows, or search for the dish
+- Dish photos; click one to enlarge it, step through the day's dishes with the arrows or a swipe, or search for the dish
 - Click a day's top row to see that day's menu up close
 - Rate each dish and each day's menu, 1 to 5 stars, and see everyone's averages. No login.
   Open for today's menu and the previous one (Friday's on a Monday); after that, ratings are final.
