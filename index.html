@@ -1284,15 +1284,20 @@
         render();
         syncRatings().catch((e) => console.warn("Ratings backend unavailable", e));
 
-        // Bring the current menu into view on every load (not the browser's remembered position), unless it's already fully visible
-        history.scrollRestoration = "manual";
-        const focusCard = grid.querySelector(".day.current");
-        if (focusCard) {
-            const { top, bottom } = focusCard.getBoundingClientRect();
-            if (top < parseFloat(getComputedStyle(focusCard).scrollMarginTop) || bottom > innerHeight) {
-                focusCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        /** Brings the current menu into view, unless it's already fully visible. */
+        function focusCurrent() {
+            const card = grid.querySelector(".day.current");
+            if (card) {
+                const { top, bottom } = card.getBoundingClientRect();
+                if (top < parseFloat(getComputedStyle(card).scrollMarginTop) || bottom > innerHeight) {
+                    card.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
             }
         }
+        // On every load (not the browser's remembered position), and when the photos toggle changes the cards' heights
+        history.scrollRestoration = "manual";
+        focusCurrent();
+        photosButton.addEventListener("click", focusCurrent);
     </script>
 </body>
 </html>
