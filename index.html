@@ -198,7 +198,7 @@
         #day .menu { min-height: 0; overflow: auto; }
         #day .sec:first-child { padding-top: 0; }
         #day .sec:last-child { padding-bottom: 0; }
-        dialog .close {
+        dialog .close, .to-menu {
             position: absolute;
             top: 10px;
             right: 10px;
@@ -214,7 +214,9 @@
             color: var(--text);
             cursor: pointer;
         }
-        dialog .close svg { width: 18px; height: 18px; }
+        dialog .close svg, .to-menu svg { width: 18px; height: 18px; }
+        .to-menu { right: 50px; } /* the day's menu, left of the close button */
+        .to-menu[hidden] { display: none; }
         #day h2 { margin: 0 0 8px; padding-right: 40px; font-size: 18px; font-weight: 600; }
         .menu-rate {
             display: flex;
@@ -463,6 +465,7 @@
     <hr class="stats-rule">
     <section id="stats"><h2><span>Yemekler<span class="info" tabindex="0" aria-label="Kaç gün çıktığına göre sıralı; aynı sayıda olanlar alfabetik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></span><button type="button" class="collapse" aria-label="Daralt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="courses"></div></section>
     <dialog id="popup">
+        <button type="button" class="to-menu" aria-label="Günün menüsü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <img alt="" tabindex="-1" autofocus>
         <div class="caption"><p><b></b><span class="find"></span></p><div class="rate"></div></div>
@@ -529,7 +532,7 @@
             };
             /** @type {Record<string, string>} */
             const keys = { prev: "←", next: "→" };
-            tippy("header button, .clear-ratings, dialog .close, #stats .collapse", {
+            tippy("header button, .clear-ratings, dialog .close, .to-menu, #stats .collapse", {
                 ...options,
                 content: (el) => el.ariaLabel + ((keys[el.id] || el.dataset.key) ? ` (${keys[el.id] || el.dataset.key})` : ""),
             });
@@ -934,6 +937,16 @@
             // Today and yesterday can be rated; other past days just show the average
             const key = slug(name);
             popup.querySelector(".rate").replaceChildren(...(canRate(date) ? [stars(date, key)] : date <= today ? [avgBadge(date, key)] : []));
+            // The day's menu: already open underneath when the photo was opened from it
+            const parts = sections(data.days[date].items);
+            const toMenu = popup.querySelector(".to-menu");
+            toMenu.hidden = !parts;
+            toMenu.onclick = () => {
+                popup.close();
+                if (!dayPopup.open) {
+                    showDay(new Date(`${date}T12:00`), parts);
+                }
+            };
             popup.showModal();
             markWrap();
         }
