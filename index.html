@@ -198,7 +198,7 @@
         #day .menu { min-height: 0; overflow: auto; }
         #day .sec:first-child { padding-top: 0; }
         #day .sec:last-child { padding-bottom: 0; }
-        dialog .close, .to-menu {
+        dialog .close, .to-menu, .step {
             position: absolute;
             top: 10px;
             right: 10px;
@@ -214,9 +214,14 @@
             color: var(--text);
             cursor: pointer;
         }
-        dialog .close svg, .to-menu svg { width: 18px; height: 18px; }
+        dialog .close svg, .to-menu svg, .step svg { width: 18px; height: 18px; }
         .to-menu { right: 50px; } /* the day's menu, left of the close button */
         .to-menu[hidden] { display: none; }
+        /* Previous and next dish of the day, at the photo's sides */
+        .frame { position: relative; user-select: none; -webkit-user-select: none; } /* quick clicks on the arrows would select the photo */
+        .frame img { aspect-ratio: 4 / 3; } /* keeps its size while the next photo loads */
+        .step { top: calc(50% - 20px); width: 40px; height: 40px; }
+        .step:first-of-type { right: auto; left: 10px; }
         #day h2 { margin: 0 0 8px; padding-right: 40px; font-size: 18px; font-weight: 600; }
         .menu-rate {
             display: flex;
@@ -467,7 +472,11 @@
     <dialog id="popup">
         <button type="button" class="to-menu" aria-label="Günün menüsü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <img alt="" tabindex="-1" autofocus>
+        <div class="frame">
+            <img alt="" tabindex="-1" autofocus>
+            <button type="button" class="step" aria-label="Önceki yemek" data-key="←"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <button type="button" class="step" aria-label="Sonraki yemek" data-key="→"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
         <div class="caption"><p><b></b><span class="find"></span></p><div class="rate"></div></div>
     </dialog>
     <dialog id="day">
@@ -532,7 +541,7 @@
             };
             /** @type {Record<string, string>} */
             const keys = { prev: "←", next: "→" };
-            tippy("header button, .clear-ratings, dialog .close, .to-menu, #stats .collapse", {
+            tippy("header button, .clear-ratings, dialog .close, .to-menu, .step, #stats .collapse", {
                 ...options,
                 content: (el) => el.ariaLabel + ((keys[el.id] || el.dataset.key) ? ` (${keys[el.id] || el.dataset.key})` : ""),
             });
@@ -604,6 +613,8 @@
         const PLACEHOLDER = "img/empty-plate-on-table.jpg";
         /** @type {Set<string>} */
         const noPhoto = new Set();
+        /** @param {string} key */
+        const photoSrc = (key) => (noPhoto.has(key) ? PLACEHOLDER : `img/dishes/${key}.jpg`);
 
         // Months that have data, as "YYYY-MM"
         const months = [...new Set(Object.keys(data.days).map((d) => d.slice(0, 7)))].sort();
@@ -900,7 +911,16 @@
             const text = caption.querySelector("p");
             caption.classList.toggle("wrapped", rate.offsetHeight > 0 && rate.offsetTop >= text.offsetTop + text.offsetHeight);
         }
+        /** The dish in the photo popup. */
+        let shown = { name: "", date: "" };
         popupImg.addEventListener("load", markWrap);
+        // Reached with the arrows before its small photo was tried
+        popupImg.addEventListener("error", () => {
+            if (popupImg.getAttribute("src") !== PLACEHOLDER) {
+                noPhoto.add(slug(shown.name));
+                popupImg.src = PLACEHOLDER;
+            }
+        });
         addEventListener("resize", markWrap);
         // A click on the dish name selects it, ready to copy
         const popupName = popup.querySelector("b");
@@ -926,16 +946,16 @@
         /**
          * Shows a dish photo in the popup.
          * @param {string} name
-         * @param {string} src
          * @param {string} date the day it was served on, for rating
          */
-        function showPhoto(name, src, date) {
-            popupImg.src = src;
+        function showPhoto(name, date) {
+            shown = { name, date };
+            const key = slug(name);
+            popupImg.src = photoSrc(key);
             popupImg.alt = name;
             popup.querySelector("b").textContent = name;
             popup.querySelector(".find").replaceChildren(searchLink(name));
             // Today and yesterday can be rated; other past days just show the average
-            const key = slug(name);
             popup.querySelector(".rate").replaceChildren(...(canRate(date) ? [stars(date, key)] : date <= today ? [avgBadge(date, key)] : []));
             // The day's menu: already open underneath when the photo was opened from it
             const parts = sections(data.days[date].items);
@@ -947,9 +967,23 @@
                     showDay(new Date(`${date}T12:00`), parts);
                 }
             };
-            popup.showModal();
+            if (!popup.open) {
+                popup.showModal();
+            }
             markWrap();
         }
+
+        /**
+         * Moves the photo popup to another dish of the same day; past the last comes the first.
+         * @param {number} step
+         */
+        function stepPhoto(step) {
+            const { items } = data.days[shown.date];
+            showPhoto(items[(items.indexOf(shown.name) + step + items.length) % items.length], shown.date);
+        }
+        const [prevDish, nextDish] = popup.querySelectorAll(".step");
+        prevDish.addEventListener("click", () => stepPhoto(-1));
+        nextDish.addEventListener("click", () => stepPhoto(1));
 
         const dayPopup = document.getElementById("day");
 
@@ -1069,11 +1103,11 @@
                     use(PLACEHOLDER);
                 }
             });
-            use(noPhoto.has(key) ? PLACEHOLDER : `img/dishes/${key}.jpg`);
+            use(photoSrc(key));
             link.append(img);
             link.addEventListener("click", (e) => {
                 e.preventDefault();
-                showPhoto(name, link.getAttribute("href"), date);
+                showPhoto(name, date);
             });
             item.append(link);
             const text = el("dish-text", Object.assign(document.createElement("span"), { textContent: name }));
@@ -1191,13 +1225,14 @@
         prev.addEventListener("click", () => go(-1));
         next.addEventListener("click", () => go(1));
         document.addEventListener("keydown", (e) => {
-            if (document.querySelector("dialog[open]")) {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (!step) {
                 return;
             }
-            if (e.key === "ArrowLeft") {
-                go(-1);
-            } else if (e.key === "ArrowRight") {
-                go(1);
+            if (popup.open) {
+                stepPhoto(step);
+            } else if (!dayPopup.open) {
+                go(step);
             }
         });
 
