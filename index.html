@@ -288,6 +288,10 @@
         /* A dish's name on one line, scrolling back and forth when it doesn't fit */
         .dish-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
         .name-line > .dish-name { flex: 1; }
+        /* Photos hidden: the name opens the dish popup instead */
+        .nophotos .dish-name { margin: -4px -6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; transition: background-color 0.15s; }
+        .nophotos #day .menu { margin: -4px -6px; padding: 4px 6px; } /* room for the highlight, or the list scrolls */
+        .nophotos .dish-name:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
         .dish-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
         .dish-text > span { display: inline-block; }
         /* Long ones: soft edges; the 6px padding keeps the text clear of them at both ends */
@@ -1114,6 +1118,7 @@
             nameFit.observe(text);
             const line = el("dish-name", text);
             line.dataset.name = name;
+            line.addEventListener("click", () => showPhoto(name, date)); // with photos shown, clicks go through it to the photo
             item.append(line);
             return item;
         }
