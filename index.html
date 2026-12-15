@@ -157,11 +157,11 @@
         .mains > div:first-child { padding-right: 10px; }
         .mains > div + div { padding-left: 10px; border-left: 1px solid var(--line); }
         .photo { display: block; overflow: hidden; border-radius: 6px; }
-        .nophotos .photo, :root:not(.nophotos) #photos .slash, :root:not(.nobg) #bg .slash, .nobg body::before { display: none; }
+        .nophotos #grid .photo, :root:not(.nophotos) #photos .slash, :root:not(.nobg) #bg .slash, .nobg body::before { display: none; }
         .photo img { display: block; width: 100%; height: 110px; object-fit: cover; transition: transform 0.3s; }
         /* The dish's name over the bottom of its photo, on a see-through strip. Clicks pass through to the photo, except on the rating. */
         .dish-item { position: relative; }
-        :root:not(.nophotos) .has-photo > :last-child {
+        :root:not(.nophotos) .has-photo > :last-child, #day .has-photo > :last-child {
             position: absolute;
             inset: auto 0 0;
             padding: 3px 8px;
@@ -288,10 +288,9 @@
         /* A dish's name on one line, scrolling back and forth when it doesn't fit */
         .dish-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
         .name-line > .dish-name { flex: 1; }
-        /* Photos hidden: the name opens the dish popup instead */
-        .nophotos .dish-name { margin: -4px -6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; transition: background-color 0.15s; }
-        .nophotos #day .menu { margin: -4px -6px; padding: 4px 6px; } /* room for the highlight, or the list scrolls */
-        .nophotos .dish-name:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+        /* Photos hidden (month view only): the name opens the dish popup instead */
+        .nophotos #grid .dish-name { margin: -4px -6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; transition: background-color 0.15s; }
+        .nophotos #grid .dish-name:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
         .dish-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
         .dish-text > span { display: inline-block; }
         /* Long ones: soft edges; the 6px padding keeps the text clear of them at both ends */
