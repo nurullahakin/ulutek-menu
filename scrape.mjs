@@ -1,36 +1,71 @@
-// Scrapes https://ulutek.com.tr/yemek-liste into menu.json.
+// Scrapes https://ulutek.com.tr/tr/yemek-liste into menu.json.
 // Merges with the existing file so earlier weeks are kept.
 // Usage: node scrape.mjs [saved-page.html]
 
 import { readFile, writeFile } from "node:fs/promises";
 
-const PAGE = "https://ulutek.com.tr/yemek-liste";
+const PAGE = "https://ulutek.com.tr/tr/yemek-liste";
 const OUT = new URL("./menu.json", import.meta.url);
 
-/** @param {string} s */
-function decode(s) {
-    return s
-        .replace(/<[^>]*>/g, "")
-        .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-        .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
-        .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-        .replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
-        .trim();
+/**
+ * Typos on the site → the name we use (photo file, stats).
+ * @type {Record<string, string>}
+ */
+const FIXES = {
+    "Fırım Palamut": "Fırın Palamut",
+};
+
+/** @param {string} name */
+function fix(name) {
+    const trimmed = name.trim();
+    return FIXES[trimmed] ?? trimmed;
 }
 
 /**
+ * The page is a Next.js app: the menu sits as JSON in its `self.__next_f.push` payloads,
+ * as `"haftalar": [{ gunler: [{ tarih, tatilMi, tatilNotu, kalemler: [{ tur, ad }] }] }]`.
  * @param {string} html
  * @returns {Record<string, { items: string[], off?: boolean }>}
  */
 function parse(html) {
+    let payload = "";
+    for (const m of html.matchAll(/self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g)) {
+        payload += JSON.parse(`"${m[1]}"`);
+    }
+    const key = payload.indexOf("\"haftalar\"");
+    if (key < 0) {
+        return {};
+    }
+    // Cut out the array that follows the key: match brackets, skipping strings.
+    const start = payload.indexOf("[", key);
+    let depth = 0;
+    let inString = false;
+    let end = start;
+    for (; end < payload.length; end++) {
+        const c = payload[end];
+        if (inString) {
+            if (c === "\\") {
+                end++;
+            } else if (c === "\"") {
+                inString = false;
+            }
+        } else if (c === "\"") {
+            inString = true;
+        } else if (c === "[" || c === "{") {
+            depth++;
+        } else if ((c === "]" || c === "}") && --depth === 0) {
+            break;
+        }
+    }
+    /** @type {{ gunler: { tarih: string, tatilMi: boolean, tatilNotu: string | null, kalemler: { ad: string }[] }[] }[]} */
+    const weeks = JSON.parse(payload.slice(start, end + 1));
+
     /** @type {Record<string, { items: string[], off?: boolean }>} */
     const days = {};
-    const re = /<article[^>]*class="ym-day[^"]*"[^>]*data-date="(\d{4}-\d{2}-\d{2})"[^>]*>([\s\S]*?)<\/article>/g;
-    for (const [, date, body] of html.matchAll(re)) {
-        const lis = [...body.matchAll(/<li([^>]*)>([\s\S]*?)<\/li>/g)];
-        const items = lis.map((m) => decode(m[2])).filter(Boolean);
-        const off = lis.length > 0 && lis.every((m) => m[1].includes("ym-off"));
-        days[date] = off ? { items, off: true } : { items };
+    for (const day of weeks.flatMap((w) => w.gunler)) {
+        days[day.tarih] = day.tatilMi
+            ? { items: day.tatilNotu ? [day.tatilNotu.trim()] : [], off: true }
+            : { items: day.kalemler.map((k) => fix(k.ad)).filter(Boolean) };
     }
     return days;
 }
