@@ -22,7 +22,7 @@ Requires Node 18+. No dependencies.
 node scrape.mjs        # fetch the site, update menu.json
 ```
 
-New days are merged into `menu.json`, so past weeks stay. Run it now and then; the site only shows the rest of the current month. Typos in dish names on the site are corrected through `FIXES` in `scrape.mjs`.
+New days are merged into `menu.json`, so past weeks stay. Run it now and then; the site only shows the rest of the current month. A day the site drops (say, a half day) is kept but marked `hidden`, and shows again if the site lists it again. Typos in dish names on the site are corrected through `FIXES` in `scrape.mjs`.
 
 To parse a saved copy of the page instead: `node scrape.mjs path/to/page.html`.
 

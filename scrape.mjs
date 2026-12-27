@@ -25,7 +25,7 @@ function fix(name) {
  * The page is a Next.js app: the menu sits as JSON in its `self.__next_f.push` payloads,
  * as `"haftalar": [{ gunler: [{ tarih, tatilMi, tatilNotu, kalemler: [{ tur, ad }] }] }]`.
  * @param {string} html
- * @returns {Record<string, { items: string[], off?: boolean }>}
+ * @returns {Record<string, { items: string[], off?: boolean, hidden?: boolean }>}
  */
 function parse(html) {
     let payload = "";
@@ -88,6 +88,16 @@ try {
     data = JSON.parse(await readFile(OUT, "utf8"));
 } catch {
     // first run
+}
+
+// A day we have that the site dropped (same month, from its first listed day on) gets hidden, not deleted.
+// It shows again if the site lists it again.
+const dates = Object.keys(scraped).sort();
+const months = new Set(dates.map((d) => d.slice(0, 7)));
+for (const [date, day] of Object.entries(data.days)) {
+    if (!scraped[date] && date >= dates[0] && months.has(date.slice(0, 7))) {
+        day.hidden = true;
+    }
 }
 
 data.days = Object.fromEntries(

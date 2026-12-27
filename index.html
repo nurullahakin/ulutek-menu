@@ -598,6 +598,8 @@
 
         /** @type {{ updated?: string, days: Record<string, { items: string[], off?: boolean }> }} */
         const data = await (await fetch("menu.json", { cache: "no-cache" })).json();
+        // Days the site dropped (e.g. a half day) stay in menu.json, hidden.
+        data.days = Object.fromEntries(Object.entries(data.days).filter(([, day]) => !day.hidden));
         // ?today=2026-12-16 pretends it's that day, for testing
         const today = new URLSearchParams(location.search).get("today") || iso(new Date());
         // The last menu before today: Friday's on a Monday, the one before a holiday after it
