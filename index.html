@@ -394,6 +394,7 @@
         #stats ol { margin: 0; padding: 0; list-style: none; }
         #stats li { display: flex; justify-content: space-between; gap: 12px; margin-inline: -6px; padding: 3px 6px; border-radius: 6px; transition: background-color 0.15s; }
         #stats li:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+        #stats li.none { color: var(--muted); background: none; }
         #stats li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
         footer {
             margin: 40px 0 calc(2vh + 2rem);
@@ -471,7 +472,7 @@
     </header>
     <main class="grid" id="grid"></main>
     <hr class="stats-rule">
-    <section id="stats"><h2><span>Yemekler<span class="info" tabindex="0" aria-label="Kaç gün çıktığına göre sıralı; aynı sayıda olanlar alfabetik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></span><button type="button" class="collapse" aria-label="Daralt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="courses"></div></section>
+    <section id="stats"><h2><span>Yemekler<span class="info" tabindex="0" aria-label="Bu ay kaç gün çıktığına göre sıralı; aynı sayıda olanlar alfabetik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></span><button type="button" class="collapse" aria-label="Daralt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="courses"></div></section>
     <dialog id="popup">
         <button type="button" class="to-menu" aria-label="Günün menüsü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
         <button type="button" class="close" aria-label="Kapat" data-key="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1160,6 +1161,7 @@
             prev.disabled = index === 0;
             next.disabled = index === months.length - 1;
             grid.replaceChildren();
+            renderStats(months[index]);
 
             // Start on the Monday on or before the 1st, end on the Friday on or after the last day
             const d = new Date(year, month - 1, 1);
@@ -1260,29 +1262,35 @@
         if (data.updated) {
             document.getElementById("updated").textContent = `Güncelleme: ${new Date(data.updated).toLocaleString("tr-TR")}`;
         }
-        // Stats: per course, each dish once per day it was served, most frequent first
+        // Stats for the month on screen: per course, each dish once per day it was served, most frequent first
         const COURSES = ["Çorba", "Ana yemek", "Yanında", "Tatlı"];
-        /** @type {Map<string, number>[]} */
-        const served = COURSES.map(() => new Map());
-        for (const day of Object.values(data.days)) {
-            const parts = !day.off && day.items ? sections(day.items) : null;
-            parts?.forEach((names, i) => {
-                for (const name of new Set(names)) {
-                    served[i].set(name, (served[i].get(name) || 0) + 1);
+        /** @param {string} month "YYYY-MM" */
+        function renderStats(month) {
+            /** @type {Map<string, number>[]} */
+            const served = COURSES.map(() => new Map());
+            for (const [date, day] of Object.entries(data.days)) {
+                const parts = date.startsWith(month) && !day.off && day.items ? sections(day.items) : null;
+                parts?.forEach((names, i) => {
+                    for (const name of new Set(names)) {
+                        served[i].set(name, (served[i].get(name) || 0) + 1);
+                    }
+                });
+            }
+            document.querySelector("#stats .courses").replaceChildren(...COURSES.map((course, i) => {
+                const list = document.createElement("ol");
+                list.append(...[...served[i]]
+                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"))
+                    .map(([name, count]) => {
+                        const li = document.createElement("li");
+                        li.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: String(count) }));
+                        return li;
+                    }));
+                if (!list.children.length) {
+                    list.append(Object.assign(document.createElement("li"), { className: "none", textContent: "—" }));
                 }
-            });
+                return el("", Object.assign(document.createElement("h3"), { textContent: course }), list);
+            }));
         }
-        document.querySelector("#stats .courses").append(...COURSES.map((course, i) => {
-            const list = document.createElement("ol");
-            list.append(...[...served[i]]
-                .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"))
-                .map(([name, count]) => {
-                    const li = document.createElement("li");
-                    li.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: String(count) }));
-                    return li;
-                }));
-            return el("", Object.assign(document.createElement("h3"), { textContent: course }), list);
-        }));
         // Collapsed or not, remembered
         const stats = document.getElementById("stats");
         const collapseButton = stats.querySelector(".collapse");

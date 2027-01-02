@@ -10,7 +10,7 @@ The [Ulutek Teknopark lunch menu](https://ulutek.com.tr/yemek-liste), easier to 
 - Rate each dish and each day's menu, 1 to 5 stars, and see everyone's averages. No login.
   Open for today's menu and the previous one (Friday's on a Monday); after that, ratings are final.
 - Past weeks are kept, so you can look back
-- Stats at the bottom: how often each dish has been served, per course (soup, main, side, dessert)
+- Stats at the bottom: how often each dish was served in the shown month, per course (soup, main, side, dessert)
 - Light and dark mode; photos can be hidden in the month view
 - Works on phones, and installs as an app
 
